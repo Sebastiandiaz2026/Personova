@@ -153,8 +153,8 @@ h1.big.sm{padding-top:0;font-size:32px}
 .wk i{position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--red)}
 .wk.on i{background:#fff}
 .card.cal .evt{font-size:16px;margin-top:6px}
-.screen.dash,.screen.tlist{background:#f7f7f7}
-.screen.tlist .rule{background:#ececec}
+.screen.dash,.screen.tasksscr{background:#f7f7f7}
+.screen.tasksscr .rule{background:#ececec}
 .dash .card{background:#fff;border-color:#e9e9e9}
 .dash .rule{background:#ececec}
 .dash .card.cal .cnt{background:var(--gray)}
@@ -577,7 +577,7 @@ function taskCard(t) {
 function sortTasks(a) { return [...a].sort((x, y) => (isDone(x) - isDone(y)) || shownDate(x).localeCompare(shownDate(y))); }
 
 function vTasks() {
-  return `<div class="screen tlist">${head('Tasks', { right: 'Due Today: ' + leftToday().length })}
+  return `<div class="screen tasksscr">${head('Tasks', { right: 'Due Today: ' + leftToday().length })}
   ${S.tasks.length ? sortTasks(S.tasks).map(taskCard).join('') : '<div class="empty">No tasks yet. Create your first one.</div>'}
   <div class="dashed"><span>Create Task</span><span class="plus">${ICON.plus}</span>
     <select class="native-pick" id="typepick" aria-label="Create Task"><option value="one">One-time</option><option value="rec">Recurring</option><option value="sched">Schedule</option></select></div></div>`;
