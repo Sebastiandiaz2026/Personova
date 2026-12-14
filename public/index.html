@@ -141,6 +141,9 @@ h1.big.sm{padding-top:0;font-size:32px}
 .dash .rule{background:#ececec}
 .dash .card.cal .cnt{background:var(--gray)}
 .fillcard{position:relative;overflow:hidden;isolation:isolate}
+.task.fillcard,.task.fillcard.prog,.task.fillcard.fin{background:#fff;border-color:var(--line);color:inherit}
+.task.fillcard.fin .date{color:#222}
+.task.fillcard>.pill{position:absolute;right:14px;top:14px;z-index:2}
 .fillcard>*:not(.fill){position:relative;z-index:1}
 .fill{position:absolute;top:-30px;bottom:-30px;left:-40px;z-index:0;pointer-events:none;
   transition:width 1.2s cubic-bezier(.22,.8,.25,1),--c 1.2s;filter:blur(18px);opacity:.95;margin-right:-40px;box-sizing:content-box;padding-left:40px}
@@ -501,17 +504,12 @@ function head(title, opts = {}) {
   <div class="titlerow"><h1 class="big sm">${title}</h1>${opts.right ? `<div class="right">${opts.right}</div>` : ''}</div><div class="rule"></div>`;
 }
 
-let lastFill = 0;
+const lastFills = {};
 function fillColor(p) {
   const R = [255, 214, 206], Y = [255, 240, 186], G = [196, 240, 208];
   const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
   const c = p <= 80 ? mix(R, Y, p / 80) : mix(Y, G, (p - 80) / 20);
   return 'rgb(' + c.join(',') + ')';
-}
-function dashFill() {
-  const due = S.tasks.filter(dueToday);
-  if (!due.length) return 0;
-  return Math.round(due.reduce((a, t) => a + progressOf(t), 0) / due.length);
 }
 function vDash() {
   const now = new Date(), td = today();
@@ -529,14 +527,16 @@ function vDash() {
   <button class="card cal" data-go="cal"><div class="row"><h2>Calendar</h2><span class="cnt">${MONTHS[now.getMonth()].slice(0, 3)}</span></div>
     <div class="week">${week}</div>
     ${upc || '<div class="sub">No upcoming events</div>'}</button>
-  <button class="card fillcard" data-go="tasks"><div class="fill" style="width:${lastFill}%;--c:${fillColor(lastFill)}"><i></i><i></i><i></i></div><div class="row"><h2>Tasks</h2><span class="pill ${left.length ? '' : 'zero'}">${left.length} Left</span></div>
+  <button class="card" data-go="tasks"><div class="row"><h2>Tasks</h2><span class="pill ${left.length ? '' : 'zero'}">${left.length} Left</span></div>
     <div class="sub">${first ? esc(first.title) : (S.tasks.length ? 'All done for today' : 'No tasks yet')}</div></button>
   <button class="card ideas" data-go="ideas"><h2>Ideas</h2>${idea ? `<div class="sub">${esc(idea.title || titleOf(idea.notes))}</div>` : ''}</button></div>`;
 }
 
 function taskCard(t) {
   const kind = { one: 'One-time task', rec: 'Recurring task', sched: 'Scheduled task' }[t.type];
-  return `<button class="task ${isDone(t) ? 'fin' : 'prog'}" data-go="task" data-id="${t.id}">
+  const was = lastFills[t.id] || 0;
+  return `<button class="task fillcard ${isDone(t) ? 'fin' : 'prog'}" data-go="task" data-id="${t.id}">
+    <div class="fill ${was ? '' : 'empty0'}" data-fid="${t.id}" style="width:${was}%;--c:${fillColor(was)}"><i></i><i></i><i></i></div>
     <div class="name">${esc(t.title)}</div><div class="kind">${kind}</div><div class="date">${longDate(shownDate(t))}</div>
     <span class="pill ${isDone(t) ? 'done' : ''}">${isDone(t) ? 'Completed' : 'In progress'}</span></button>`;
 }
@@ -633,11 +633,13 @@ function render() {
   const v = cur().v;
   app.innerHTML = { login: vLogin, dash: vDash, tasks: vTasks, task: vTask, ideas: vIdeas, idea: vIdea, cal: vCal }[v]();
   const s = app.firstChild; if (s) s.scrollTop = sc;
-  if (v === 'dash') {
-    const pf = dashFill(), fl = app.querySelector('.fill');
-    if (fl) requestAnimationFrame(() => requestAnimationFrame(() => { fl.style.width = pf + '%'; fl.style.setProperty('--c', fillColor(pf)); fl.classList.toggle('empty0', pf === 0); }));
-    lastFill = pf;
-  }
+  const fills = app.querySelectorAll('.fill[data-fid]');
+  if (fills.length) requestAnimationFrame(() => requestAnimationFrame(() => fills.forEach(fl => {
+    const t = S.tasks.find(x => x.id === fl.dataset.fid); if (!t) return;
+    const pf = progressOf(t);
+    fl.style.width = pf + '%'; fl.style.setProperty('--c', fillColor(pf)); fl.classList.toggle('empty0', pf === 0);
+    lastFills[t.id] = pf;
+  })));
   hydrate(app); autosize();
 }
 function autosize() { app.querySelectorAll('textarea.note').forEach(a => { a.style.height = 'auto'; a.style.height = Math.max(70, a.scrollHeight) + 'px'; }); }
