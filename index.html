@@ -135,7 +135,24 @@ h1.big.sm{padding-top:0;font-size:32px}
 .wk i{position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--red)}
 .wk.on i{background:#fff}
 .card.cal .evt{font-size:16px;margin-top:6px}
-.fab{position:fixed;bottom:calc(26px + env(safe-area-inset-bottom));right:max(20px,calc(50% - 215px + 20px));width:66px;height:66px;border-radius:50%;background:#eee;display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.12);z-index:20}
+.screen.dash{background:#fff}
+.dash .card{background:#fff;border-color:#e9e9e9}
+.dash .rule{background:#ececec}
+.dash .card.cal .cnt{background:var(--gray)}
+.fillcard{position:relative;overflow:hidden;isolation:isolate}
+.fillcard>*:not(.fill){position:relative;z-index:1}
+.fill{position:absolute;top:-30px;bottom:-30px;left:-40px;z-index:0;pointer-events:none;
+  transition:width 1.2s cubic-bezier(.22,.8,.25,1),--c 1.2s;filter:blur(18px);opacity:.95;margin-right:-40px;box-sizing:content-box;padding-left:40px}
+.fill.empty0{opacity:0}
+.fill i{position:absolute;border-radius:50%;background:var(--c);transition:background 1.2s}
+.fill i:nth-child(1){inset:10% 0 10% 0;border-radius:40%;animation:fl1 7s ease-in-out infinite alternate}
+.fill i:nth-child(2){width:60%;height:120%;top:-10%;right:2%;opacity:.85;filter:brightness(1.06) saturate(1.1);animation:fl2 5.5s ease-in-out infinite alternate}
+.fill i:nth-child(3){width:45%;height:90%;top:20%;left:15%;opacity:.7;filter:brightness(1.1);animation:fl3 8s ease-in-out infinite alternate}
+@keyframes fl1{from{transform:translateX(-3%) scaleY(.95)}to{transform:translateX(2%) scaleY(1.05)}}
+@keyframes fl2{from{transform:translate(-6%,4%) scale(.95)}to{transform:translate(4%,-6%) scale(1.08)}}
+@keyframes fl3{from{transform:translate(0,-8%)}to{transform:translate(12%,6%)}}
+@media (prefers-reduced-motion:reduce){.fill i{animation:none}}
+.fab{position:fixed;bottom:calc(26px + env(safe-area-inset-bottom));right:max(20px,calc(50% - 215px + 20px));width:66px;height:66px;border-radius:50%;background:#eee;display:grid;place-items:center;z-index:20}
 .fab:active{transform:scale(.94)}
 
 /* gallery */
@@ -343,6 +360,18 @@ function head(title, opts = {}) {
   <div class="titlerow"><h1 class="big sm">${title}</h1>${opts.right ? `<div class="right">${opts.right}</div>` : ''}</div><div class="rule"></div>`;
 }
 
+let lastFill = 0;
+function fillColor(p) {
+  const R = [255, 214, 206], Y = [255, 240, 186], G = [196, 240, 208];
+  const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  const c = p <= 80 ? mix(R, Y, p / 80) : mix(Y, G, (p - 80) / 20);
+  return 'rgb(' + c.join(',') + ')';
+}
+function dashFill() {
+  const due = S.tasks.filter(dueToday);
+  if (!due.length) return 0;
+  return Math.round(due.reduce((a, t) => a + progressOf(t), 0) / due.length);
+}
 function vDash() {
   const now = new Date(), td = today();
   const left = leftToday(), first = left[0];
@@ -355,13 +384,13 @@ function vDash() {
     week += `<div class="wk ${k === td ? 'on' : ''}"><small>${DOW[i]}</small><b>${d.getDate()}</b>${has.has(k) ? '<i></i>' : ''}</div>`; }
   const upc = sched.filter(t => t.date >= td).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 2)
     .map(t => `<div class="evt"><i></i><span>${mdDate(t.date)} - ${esc(t.title)}</span></div>`).join('');
-  return `<div class="screen"><h1 class="big">Dashboard</h1><div class="rule" style="margin-top:14px"></div>
+  return `<div class="screen dash"><h1 class="big">Dashboard</h1><div class="rule" style="margin-top:14px"></div>
   <button class="card cal" data-go="cal"><div class="row"><h2>Calendar</h2><span class="cnt">${MONTHS[now.getMonth()].slice(0, 3)}</span></div>
     <div class="week">${week}</div>
     ${upc || '<div class="sub">No upcoming events</div>'}</button>
-  <button class="card gray" data-go="tasks"><div class="row"><h2>Tasks</h2><span class="pill ${left.length ? '' : 'zero'}">${left.length} Left</span></div>
+  <button class="card fillcard" data-go="tasks"><div class="fill" style="width:${lastFill}%;--c:${fillColor(lastFill)}"><i></i><i></i><i></i></div><div class="row"><h2>Tasks</h2><span class="pill ${left.length ? '' : 'zero'}">${left.length} Left</span></div>
     <div class="sub">${first ? esc(first.title) : (S.tasks.length ? 'All done for today' : 'No tasks yet')}</div></button>
-  <button class="card gray ideas" data-go="ideas"><h2>Ideas</h2>${idea ? `<div class="sub">${esc(idea.title || titleOf(idea.notes))}</div>` : ''}</button></div>`;
+  <button class="card ideas" data-go="ideas"><h2>Ideas</h2>${idea ? `<div class="sub">${esc(idea.title || titleOf(idea.notes))}</div>` : ''}</button></div>`;
 }
 
 function taskCard(t) {
@@ -463,6 +492,11 @@ function render() {
   const v = cur().v;
   app.innerHTML = { dash: vDash, tasks: vTasks, task: vTask, ideas: vIdeas, idea: vIdea, cal: vCal }[v]();
   const s = app.firstChild; if (s) s.scrollTop = sc;
+  if (v === 'dash') {
+    const pf = dashFill(), fl = app.querySelector('.fill');
+    if (fl) requestAnimationFrame(() => requestAnimationFrame(() => { fl.style.width = pf + '%'; fl.style.setProperty('--c', fillColor(pf)); fl.classList.toggle('empty0', pf === 0); }));
+    lastFill = pf;
+  }
   hydrate(app); autosize();
 }
 function autosize() { app.querySelectorAll('textarea.note').forEach(a => { a.style.height = 'auto'; a.style.height = Math.max(70, a.scrollHeight) + 'px'; }); }
