@@ -146,7 +146,7 @@ h1.big.sm{padding-top:0;font-size:32px}
 .task.fillcard>.pill{position:absolute;right:14px;top:14px;z-index:2}
 .fillcard>*:not(.fill){position:relative;z-index:1}
 .fill{position:absolute;top:-30px;bottom:-30px;left:-40px;z-index:0;pointer-events:none;
-  transition:width 1.2s cubic-bezier(.22,.8,.25,1),--c 1.2s;filter:blur(18px);opacity:.95;margin-right:-40px;box-sizing:content-box;padding-left:40px}
+  transition:width 1.2s cubic-bezier(.22,.8,.25,1),--c 1.2s;filter:blur(18px);opacity:.8;margin-right:-40px;box-sizing:content-box;padding-left:40px}
 .fill.empty0{opacity:0}
 .fill i{position:absolute;border-radius:50%;background:var(--c);transition:background 1.2s}
 .fill i:nth-child(1){inset:10% 0 10% 0;border-radius:40%;animation:fl1 7s ease-in-out infinite alternate}
@@ -506,7 +506,7 @@ function head(title, opts = {}) {
 
 const lastFills = {};
 function fillColor(p) {
-  const R = [255, 214, 206], Y = [255, 240, 186], G = [196, 240, 208];
+  const R = [255, 228, 222], Y = [255, 245, 208], G = [216, 245, 224];
   const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
   const c = p <= 80 ? mix(R, Y, p / 80) : mix(Y, G, (p - 80) / 20);
   return 'rgb(' + c.join(',') + ')';
