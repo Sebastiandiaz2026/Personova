@@ -84,7 +84,8 @@ h1.big.sm{padding-top:0;font-size:32px}
 .item{border:1px solid var(--line);border-radius:26px;margin-bottom:12px;background:#fff;overflow:hidden}
 .item.done .it-title{color:#cfcfcf}
 .it-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 18px 12px;cursor:pointer}
-.it-title{font-size:22px;font-weight:700;line-height:1.15;word-break:break-word;min-width:0}
+.it-title{font-size:22px;font-weight:700;line-height:1.15;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it-head>div:first-child{flex:1;min-width:0}
 .it-st{display:block;margin-top:3px;font-size:13px;font-weight:700;color:var(--red);padding:2px 0}
 .item.done .it-st{color:var(--green)}
 .chev{flex:none;transition:transform .2s}
