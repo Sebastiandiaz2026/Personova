@@ -35,6 +35,9 @@
     "ALLOWED_EMAIL": "sediazcotto@gmail.com"
   }
 }
-"TEAM_DOMAIN": "tu-team.cloudflareaccess.com",
-"POLICY_AUD": "el-codigo-AUD",
-"ALLOWED_EMAIL": "deskal223@gmail.com"
+  "vars": {
+    "TEAM_DOMAIN": "AQUI-TU-TEAM.cloudflareaccess.com",
+    "POLICY_AUD": "AQUI-TU-AUD",
+    "ALLOWED_EMAIL": "deskal223@gmail.com"
+  }
+}
