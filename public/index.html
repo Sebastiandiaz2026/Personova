@@ -117,6 +117,12 @@ h1.big.sm{padding-top:0;font-size:32px}
 .ibtn.del{color:var(--red)}
 .ibtn.del.arm{background:var(--red);color:#fff}
 .note.pn{min-height:0;padding:6px 0 4px}
+.donewrap{display:flex;align-items:center;gap:10px}
+.donebtn2{background:#000;color:#fff;font-weight:700;font-size:15px;padding:9px 22px;border-radius:999px}
+.donebtn2:active{transform:scale(.96)}
+.donechk{width:30px;height:30px;border-radius:50%;background:#000;color:#fff;display:grid;place-items:center;animation:pop .25s cubic-bezier(.2,1.4,.4,1)}
+.donechk svg{width:18px;height:18px}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
 .chip{padding:9px 18px;border-radius:999px;font-size:15px;font-weight:700;background:var(--red-soft);color:var(--red);border:1px solid var(--red-line)}
 .chip.ok{background:#000;color:#fff;border-color:#000}
 .hr{display:flex;align-items:center;gap:10px}
@@ -502,7 +508,16 @@ function killImgs(o) { (o.imgs || []).forEach(imgDel); if (o.draft) killImgs(o.d
 /* ============ navigation ============ */
 let stack = [{ v: 'dash' }];
 let cur = () => stack[stack.length - 1];
-function go(v, extra) { stack.push(Object.assign({ v }, extra)); render(); app.firstChild && (app.firstChild.scrollTop = 0); }
+/* parts keep their place while you're inside a task; completed ones sink only when you come back */
+let orderSnap = { tid: null, ids: [] };
+function snapOrder(t) { orderSnap = { tid: t.id, ids: [...t.subs].sort((x, y) => x.done - y.done).map(x => x.id) }; }
+function orderedSubs(t) {
+  if (orderSnap.tid !== t.id) snapOrder(t);
+  const pos = new Map(orderSnap.ids.map((id, i) => [id, i]));
+  return [...t.subs].sort((a, b) => (pos.has(a.id) ? pos.get(a.id) : 1e9) - (pos.has(b.id) ? pos.get(b.id) : 1e9));
+}
+function go(v, extra) {
+  if (v === 'task' && extra && extra.id) orderSnap = { tid: null, ids: [] }; stack.push(Object.assign({ v }, extra)); render(); app.firstChild && (app.firstChild.scrollTop = 0); }
 function back() { if (stack.length > 1) stack.pop(); render(); }
 const openSet = new Set();   // expanded items
 const galOpen = new Set();
@@ -589,10 +604,10 @@ function vTask() {
     ? `<label>Repeats</label><div class="days">${DOW.map((l, i) => `<button data-act="daytog" data-d="${i}" class="${t.days.includes(i) ? 'on' : ''}">${l}</button>`).join('')}</div>`
     : `<label>${t.type === 'sched' ? 'Scheduled for' : 'Due'}</label><input type="date" data-act="setdate" value="${t.date}">`;
   const dOwn = 'd:' + t.id; t.draft = t.draft || { notes: '', imgs: [] };
-  const subs = [...t.subs].sort((x, y) => x.done - y.done).map(s => {
+  const subs = orderedSubs(t).map(s => {
     const own = 's:' + t.id + ':' + s.id, open = openSet.has(own);
     const head = open
-      ? `<div class="it-head" data-act="togopen" data-own="${own}"><button class="chip ${s.done ? 'ok' : ''}" data-act="subdone" data-sid="${s.id}">${s.done ? 'Completed' : 'Incompleted'}</button>
+      ? `<div class="it-head" data-act="togopen" data-own="${own}"><div class="donewrap"><button class="donebtn2" data-act="subdone" data-sid="${s.id}">Done</button>${s.done ? `<span class="donechk">${ICON.check}</span>` : ''}</div>
           <div class="hr"><label class="ibtn" aria-label="Add photo">${ICON.img}<input type="file" accept="image/*" multiple hidden data-own="${own}"></label><button class="ibtn del" data-act="delsub" data-sid="${s.id}" aria-label="Delete part">${ICON.trash}</button>${ICON.chev}</div></div>`
       : `<div class="it-head" data-act="togopen" data-own="${own}"><div><div class="it-title">${esc(s.title)}</div><span class="it-st">${s.done ? 'Completed' : 'Incompleted'}</span></div>${ICON.chev}</div>`;
     const body = !open ? '' : `<div class="it-body"><textarea class="note pn" data-own="${own}" data-f="notes" placeholder="Write something…" rows="1">${esc(s.notes)}</textarea>${gallery(own, s.imgs)}</div>`;
@@ -804,7 +819,9 @@ app.addEventListener('click', async e => {
     case 'savedraft': {
       const d = t.draft;
       if (!d.notes.trim() && !d.imgs.length) break;
-      t.subs.push({ id: uid(), title: titleOf(d.notes), done: false, notes: d.notes.trim(), imgs: d.imgs, v2: 1 });
+      const np = { id: uid(), title: titleOf(d.notes), done: false, notes: d.notes.trim(), imgs: d.imgs, v2: 1 };
+      t.subs.push(np);
+      if (orderSnap.tid === t.id) { const i = orderSnap.ids.findIndex(id => { const x = t.subs.find(s => s.id === id); return x && x.done; }); orderSnap.ids.splice(i < 0 ? orderSnap.ids.length : i, 0, np.id); }
       t.draft = { notes: '', imgs: [] }; composeSet.delete(t.id); if (isDone(t)) t.status = 'prog';
       save(); render(); break;
     }
@@ -922,7 +939,7 @@ window.addEventListener('online', pull);
 let lastDay = today();
 const tick = () => { const pg = purge(); if (pg && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) render(); if (today() !== lastDay) { lastDay = today(); if (rollover() || true) { if (!/INPUT|TEXTAREA/.test(document.activeElement.tagName)) render(); } } };
 setInterval(tick, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { pull(); rollover(); purge(); if (!/INPUT|TEXTAREA/.test(document.activeElement.tagName)) render(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { orderSnap = { tid: null, ids: [] }; return; } if (!document.hidden) { pull(); rollover(); purge(); if (!/INPUT|TEXTAREA/.test(document.activeElement.tagName)) render(); } });
 </script>
 </body>
 </html>
