@@ -32,12 +32,6 @@
   "vars": {
     "TEAM_DOMAIN": "PEGA_AQUI.cloudflareaccess.com",
     "POLICY_AUD": "PEGA_AQUI_EL_AUD",
-    "ALLOWED_EMAIL": "sediazcotto@gmail.com"
-  }
-}
-  "vars": {
-    "TEAM_DOMAIN": "AQUI-TU-TEAM.cloudflareaccess.com",
-    "POLICY_AUD": "AQUI-TU-AUD",
     "ALLOWED_EMAIL": "deskal223@gmail.com"
   }
 }
