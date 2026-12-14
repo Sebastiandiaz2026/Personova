@@ -61,9 +61,15 @@ h1.big.sm{padding-top:0;font-size:32px}
 .empty{color:var(--mute);text-align:center;padding:30px 10px;font-size:15px}
 
 /* floating menu */
-.menu{position:fixed;z-index:50;min-width:200px;padding:10px;border-radius:26px;background:rgba(246,246,246,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 12px 40px rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.7)}
-.menu button{display:block;width:100%;text-align:center;font-size:19px;font-weight:400;padding:12px 20px;border-radius:16px}
-.menu button:active{background:rgba(0,0,0,.06)}
+.menu{position:fixed;z-index:50;width:250px;border-radius:14px;overflow:hidden;background:rgba(242,242,247,.8);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);box-shadow:0 10px 40px rgba(0,0,0,.2),0 0 0 .5px rgba(0,0,0,.06);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;opacity:0;transform:scale(.6);transition:opacity .18s ease,transform .28s cubic-bezier(.2,1.2,.4,1)}
+.menu.in{opacity:1;transform:none}
+.menu button{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;font-size:17px;font-weight:400;letter-spacing:-.01em;color:#000;padding:11px 16px;min-height:44px;border-radius:0}
+.menu button+button{border-top:.5px solid rgba(60,60,67,.29)}
+.menu button svg{width:21px;height:21px;flex:none}
+.menu button:active{background:rgba(0,0,0,.08)}
+.gimg{position:relative;flex:none;scroll-snap-align:start}
+.gx{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.gx:active{background:rgba(0,0,0,.8)}
 .scrim{position:fixed;inset:0;z-index:40}
 
 /* task detail */
@@ -181,7 +187,7 @@ h1.big.sm{padding-top:0;font-size:32px}
 .gal-top{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#888;padding:0 4px 8px}
 .gal-track{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .gal-track::-webkit-scrollbar{display:none}
-.gal-track img{flex:none;width:64px;height:64px;object-fit:cover;border-radius:12px;background:#ddd;scroll-snap-align:start;transition:all .2s;user-select:none;-webkit-user-drag:none}
+.gal-track img{display:block;flex:none;width:64px;height:64px;object-fit:cover;border-radius:12px;background:#ddd;scroll-snap-align:start;transition:all .2s;user-select:none;-webkit-user-drag:none}
 .gal.open{padding:12px;background:#ebebeb}
 .gal.open .gal-track img{width:150px;height:190px;border-radius:16px}
 .gal.open .gal-top{padding-bottom:10px}
@@ -260,6 +266,7 @@ const ICON = {
   plus: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   img: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg>',
   check: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
+  xs: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   x: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   trash: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
 };
@@ -552,7 +559,7 @@ function gallery(own, imgs) {
   if (!imgs.length) return '';
   const ex = galOpen.has(own);
   return `<div class="gal ${ex ? 'open' : ''}" data-act="gal" data-own="${own}">
-    <div class="gal-track">${imgs.map((id, i) => `<img data-img="${id}" data-i="${i}" alt="">`).join('')}</div></div>`;
+    <div class="gal-track">${imgs.map((id, i) => `<div class="gimg"><img data-img="${id}" data-i="${i}" alt="">${ex ? `<button class="gx" data-act="imgdel" data-own="${own}" data-i="${i}" aria-label="Delete photo">${ICON.xs}</button>` : ''}</div>`).join('')}</div></div>`;
 }
 function photoBtn(own) {
   return `<label class="tbtn">${ICON.img} Add photo<input type="file" accept="image/*" multiple hidden data-own="${own}"></label>`;
@@ -571,15 +578,12 @@ function vTask() {
   const dOwn = 'd:' + t.id; t.draft = t.draft || { notes: '', imgs: [] };
   const subs = [...t.subs].sort((x, y) => x.done - y.done).map(s => {
     const own = 's:' + t.id + ':' + s.id, open = openSet.has(own);
-    const ed = editSet.has(own);
     const head = open
       ? `<div class="it-head" data-act="togopen" data-own="${own}"><button class="chip ${s.done ? 'ok' : ''}" data-act="subdone" data-sid="${s.id}">${s.done ? 'Completed' : 'Incompleted'}</button>
-          <div class="hr"><button class="tbtn" data-act="subedit" data-own="${own}">${ed ? ICON.check + ' Save' : 'Edit'}</button>${ICON.chev}</div></div>`
+          <div class="hr">${ICON.chev}</div></div>`
       : `<div class="it-head" data-act="togopen" data-own="${own}"><div><div class="it-title">${esc(s.title)}</div><span class="it-st">${s.done ? 'Completed' : 'Incompleted'}</span></div>${ICON.chev}</div>`;
-    const body = !open ? '' : ed
-      ? `<div class="it-body"><textarea class="note" data-own="${own}" data-f="notes" placeholder="Write something…" rows="3">${esc(s.notes)}</textarea>${gallery(own, s.imgs)}
-          <div class="tools">${photoBtn(own)}<button class="tbtn danger" data-act="delsub" data-sid="${s.id}">${ICON.trash} Delete</button></div></div>`
-      : `<div class="it-body">${s.notes.trim() ? `<div class="view">${esc(s.notes)}</div>` : ''}${gallery(own, s.imgs)}</div>`;
+    const body = !open ? '' : `<div class="it-body"><textarea class="note" data-own="${own}" data-f="notes" placeholder="Write something…" rows="2">${esc(s.notes)}</textarea>${gallery(own, s.imgs)}
+          <div class="tools">${photoBtn(own)}<button class="tbtn danger" data-act="delsub" data-sid="${s.id}">${ICON.trash} Delete</button></div></div>`;
     return `<div class="item ${s.done ? 'done' : ''} ${open ? 'open' : ''}">${head}${body}</div>`;
   }).join('');
   const canSave = t.draft.notes.trim() || t.draft.imgs.length;
@@ -663,11 +667,20 @@ function typeMenu(anchor) {
   const r = anchor.getBoundingClientRect(), fr = $('#frame').getBoundingClientRect();
   const scrim = document.createElement('div'); scrim.className = 'scrim'; scrim.onclick = closeMenu;
   const m = document.createElement('div'); m.className = 'menu';
-  m.innerHTML = `<button data-t="one">One-time</button><button data-t="rec">Recurring</button><button data-t="sched">Schedule</button>`;
+  const I = {
+    one: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 10"/></svg>',
+    rec: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
+    sched: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>'
+  };
+  m.innerHTML = `<button data-t="one"><span>One-time</span>${I.one}</button><button data-t="rec"><span>Recurring</span>${I.rec}</button><button data-t="sched"><span>Schedule</span>${I.sched}</button>`;
   document.body.append(scrim, m);
   const h = m.offsetHeight, w = m.offsetWidth;
-  m.style.left = Math.max(fr.left + 12, Math.min(fr.right - w - 12, r.left + r.width / 2 - w / 2)) + 'px';
-  m.style.top = Math.max(12, r.top - h - 8) + 'px';
+  const left = Math.max(fr.left + 12, Math.min(fr.right - w - 12, r.right - w));
+  const below = r.bottom + 8 + h < window.innerHeight - 12;
+  m.style.left = left + 'px';
+  m.style.top = (below ? r.bottom + 8 : Math.max(12, r.top - h - 8)) + 'px';
+  m.style.transformOrigin = (r.right - left - 20) + 'px ' + (below ? '0' : h + 'px');
+  requestAnimationFrame(() => m.classList.add('in'));
   m.onclick = e => { const b = e.target.closest('button'); if (b) { closeMenu(); createSheet(b.dataset.t); } };
 }
 function daysHtml(sel) { return `<div class="days" id="cdays">${DOW.map((l, i) => `<button type="button" data-d="${i}" class="${sel.includes(i) ? 'on' : ''}">${l}</button>`).join('')}</div>`; }
@@ -802,6 +815,14 @@ app.addEventListener('click', async e => {
     case 'calnext': calM.m++; if (calM.m > 11) { calM.m = 0; calM.y++; } render(); break;
     case 'calpick': calSel = el.dataset.date; render(); break;
     case 'caladd': createSheet('sched', calSel); break;
+    case 'imgdel': {
+      e.stopPropagation();
+      const o = owner(el.dataset.own); if (!o) break;
+      const id = o.imgs.splice(+el.dataset.i, 1)[0]; imgDel(id);
+      if (el.dataset.own[0] === 'i') o.updated = Date.now();
+      if (!o.imgs.length) galOpen.delete(el.dataset.own);
+      save(); render(); break;
+    }
     case 'gal': {
       const g = el.dataset.own;
       if (galOpen.has(g) && e.target.tagName === 'IMG') { openLb(g, +e.target.dataset.i); break; }
