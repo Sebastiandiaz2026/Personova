@@ -67,6 +67,7 @@ h1.big.sm{padding-top:0;font-size:32px}
 .menu button+button{border-top:.5px solid rgba(60,60,67,.29)}
 .menu button svg{width:21px;height:21px;flex:none}
 .menu button:active{background:rgba(0,0,0,.08)}
+.native-pick{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none}
 .gimg{position:relative;flex:none;scroll-snap-align:start}
 .gx{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .gx:active{background:rgba(0,0,0,.8)}
@@ -552,7 +553,8 @@ function sortTasks(a) { return [...a].sort((x, y) => (isDone(x) - isDone(y)) || 
 function vTasks() {
   return `<div class="screen">${head('Tasks', { right: 'Due Today: ' + leftToday().length })}
   ${S.tasks.length ? sortTasks(S.tasks).map(taskCard).join('') : '<div class="empty">No tasks yet. Create your first one.</div>'}
-  <button class="dashed" data-act="newtask"><span>Create Task</span><span class="plus">${ICON.plus}</span></button></div>`;
+  <div class="dashed"><span>Create Task</span><span class="plus">${ICON.plus}</span>
+    <select class="native-pick" id="typepick" aria-label="Create Task"><option value="one">One-time</option><option value="rec">Recurring</option><option value="sched">Schedule</option></select></div></div>`;
 }
 
 function gallery(own, imgs) {
@@ -644,6 +646,7 @@ function render() {
     fl.style.width = pf + '%'; fl.style.setProperty('--c', fillColor(pf)); fl.classList.toggle('empty0', pf === 0);
     lastFills[t.id] = pf;
   })));
+  const tp = app.querySelector('#typepick'); if (tp) tp.selectedIndex = -1;
   hydrate(app); autosize();
 }
 function autosize() { app.querySelectorAll('textarea.note').forEach(a => { a.style.height = 'auto'; a.style.height = Math.max(70, a.scrollHeight) + 'px'; }); }
@@ -833,6 +836,7 @@ app.addEventListener('click', async e => {
 });
 app.addEventListener('change', async e => {
   const el = e.target;
+  if (el.id === 'typepick') { const v = el.value; el.selectedIndex = -1; if (v) createSheet(v); return; }
   if (el.dataset.act === 'setdate') { const t = S.tasks.find(x => x.id === cur().id); if (el.value) { t.date = el.value; if (t.type === 'sched') calSel = el.value; save(); } return; }
   if (el.type === 'file') { await addImages(el.dataset.own, [...el.files]); el.value = ''; }
 });
