@@ -113,6 +113,10 @@ h1.big.sm{padding-top:0;font-size:32px}
 .item.done .donebtn{background:var(--green)}
 .dellink{display:block;margin:18px auto 0;color:#aaa;font-size:14px;font-weight:600;padding:10px}
 .dellink.arm{color:var(--red)}
+.ibtn{width:36px;height:36px;border-radius:50%;background:var(--gray);display:grid;place-items:center;cursor:pointer;color:#000;flex:none}
+.ibtn.del{color:var(--red)}
+.ibtn.del.arm{background:var(--red);color:#fff}
+.note.pn{min-height:0;padding:6px 0 4px}
 .chip{padding:9px 18px;border-radius:999px;font-size:15px;font-weight:700;background:var(--red-soft);color:var(--red);border:1px solid var(--red-line)}
 .chip.ok{background:#000;color:#fff;border-color:#000}
 .hr{display:flex;align-items:center;gap:10px}
@@ -589,10 +593,9 @@ function vTask() {
     const own = 's:' + t.id + ':' + s.id, open = openSet.has(own);
     const head = open
       ? `<div class="it-head" data-act="togopen" data-own="${own}"><button class="chip ${s.done ? 'ok' : ''}" data-act="subdone" data-sid="${s.id}">${s.done ? 'Completed' : 'Incompleted'}</button>
-          <div class="hr">${ICON.chev}</div></div>`
+          <div class="hr"><label class="ibtn" aria-label="Add photo">${ICON.img}<input type="file" accept="image/*" multiple hidden data-own="${own}"></label><button class="ibtn del" data-act="delsub" data-sid="${s.id}" aria-label="Delete part">${ICON.trash}</button>${ICON.chev}</div></div>`
       : `<div class="it-head" data-act="togopen" data-own="${own}"><div><div class="it-title">${esc(s.title)}</div><span class="it-st">${s.done ? 'Completed' : 'Incompleted'}</span></div>${ICON.chev}</div>`;
-    const body = !open ? '' : `<div class="it-body"><textarea class="note" data-own="${own}" data-f="notes" placeholder="Write something…" rows="2">${esc(s.notes)}</textarea>${gallery(own, s.imgs)}
-          <div class="tools">${photoBtn(own)}<button class="tbtn danger" data-act="delsub" data-sid="${s.id}">${ICON.trash} Delete</button></div></div>`;
+    const body = !open ? '' : `<div class="it-body"><textarea class="note pn" data-own="${own}" data-f="notes" placeholder="Write something…" rows="1">${esc(s.notes)}</textarea>${gallery(own, s.imgs)}</div>`;
     return `<div class="item ${s.done ? 'done' : ''} ${open ? 'open' : ''}">${head}${body}</div>`;
   }).join('');
   const canSave = t.draft.notes.trim() || t.draft.imgs.length;
@@ -656,7 +659,8 @@ function render() {
   const tp = app.querySelector('#typepick'); if (tp) tp.selectedIndex = -1;
   hydrate(app); autosize();
 }
-function autosize() { app.querySelectorAll('textarea.note').forEach(a => { a.style.height = 'auto'; a.style.height = Math.max(70, a.scrollHeight) + 'px'; }); }
+const taMin = a => a.classList.contains('pn') ? 0 : 70;
+function autosize() { app.querySelectorAll('textarea.note').forEach(a => { a.style.height = 'auto'; a.style.height = Math.max(taMin(a), a.scrollHeight) + 'px'; }); }
 
 /* ============ helpers: toast / sheet / menu ============ */
 let toastT;
@@ -772,7 +776,7 @@ function purge() {
 /* ============ events ============ */
 let armed = null;
 app.addEventListener('click', async e => {
-  if (e.target.closest('input[type=file],label.tbtn')) return;
+  if (e.target.closest('input[type=file],label.tbtn,label.ibtn')) return;
   const goEl = e.target.closest('[data-go]');
   if (goEl && !e.target.closest('[data-act]')) {
     const v = goEl.dataset.go; go(v, goEl.dataset.id ? { id: goEl.dataset.id } : {}); return;
@@ -813,7 +817,7 @@ app.addEventListener('click', async e => {
     case 'daytog': { const d = +el.dataset.d; t.days = t.days.includes(d) ? t.days.filter(x => x !== d) : [...t.days, d]; save(); render(); break; }
     case 'delsub': case 'deltask': case 'delidea': {
       const key = a + (el.dataset.sid || '');
-      if (armed !== key) { armed = key; el.classList.add('arm'); (el.lastChild.nodeType === 3 ? el.lastChild : el).textContent = el.classList.contains('dellink') ? 'Tap again to delete' : ' Tap again to delete'; setTimeout(() => { if (armed === key) { armed = null; if (el.isConnected) { el.classList.remove('arm'); render(); } } }, 3000); break; }
+      if (armed !== key) { armed = key; el.classList.add('arm'); if (!el.classList.contains('ibtn')) (el.lastChild.nodeType === 3 ? el.lastChild : el).textContent = el.classList.contains('dellink') ? 'Tap again to delete' : ' Tap again to delete'; setTimeout(() => { if (armed === key) { armed = null; if (el.isConnected) { el.classList.remove('arm'); render(); } } }, 3000); break; }
       armed = null;
       if (a === 'delsub') { const i = t.subs.findIndex(x => x.id === el.dataset.sid); killImgs(t.subs[i]); t.subs.splice(i, 1); afterChange(t); }
       else if (a === 'deltask') { killImgs(t); S.tasks = S.tasks.filter(x => x !== t); stack.pop(); }
@@ -852,7 +856,7 @@ app.addEventListener('input', e => {
   const o = owner(own); if (!o) return;
   o[f] = el.value; if (own[0] === 'i') o.updated = Date.now(); save();
   if (own[0] === 'd') { const k = $('#ckbtn'); if (k) k.disabled = !(o.notes.trim() || o.imgs.length); }
-  if (el.tagName === 'TEXTAREA') { el.style.height = 'auto'; el.style.height = Math.max(70, el.scrollHeight) + 'px'; }
+  if (el.tagName === 'TEXTAREA') { el.style.height = 'auto'; el.style.height = Math.max(taMin(el), el.scrollHeight) + 'px'; }
   if (f === 'notes' && own[0] === 's') o.title = titleOf(o.notes);
 });
 app.addEventListener('paste', e => {
