@@ -80,7 +80,7 @@ h1.big.sm{padding-top:0;font-size:32px}
 .dhead .pill{margin-top:8px;font-size:14px}
 .pgr{display:flex;align-items:center;gap:14px;margin:14px 0 14px}
 .bar{flex:1;height:10px;border-radius:99px;background:#dcdcdc;overflow:hidden}
-.bar b{display:block;height:100%;background:#000;border-radius:99px;transition:width .3s}
+.bar b{display:block;height:100%;background:#000;border-radius:99px;transition:width .3s,background .3s}
 .pct{font-size:13px;font-weight:600;width:38px;text-align:right}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px}
 .meta label{font-size:13px;color:#666;font-weight:600}
@@ -94,7 +94,7 @@ h1.big.sm{padding-top:0;font-size:32px}
 .it-title{font-size:22px;font-weight:700;line-height:1.15;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .it-head>div:first-child{flex:1;min-width:0}
 .it-st{display:block;margin-top:3px;font-size:13px;font-weight:700;color:var(--red);padding:2px 0}
-.item.done .it-st{color:var(--green)}
+.item.done .it-st{color:#000}
 .chev{flex:none;transition:transform .2s}
 .open>.it-head .chev{transform:rotate(180deg)}
 .it-body{padding:0 18px 16px;border-top:1px solid #f0f0f0}
@@ -114,7 +114,7 @@ h1.big.sm{padding-top:0;font-size:32px}
 .dellink{display:block;margin:18px auto 0;color:#aaa;font-size:14px;font-weight:600;padding:10px}
 .dellink.arm{color:var(--red)}
 .chip{padding:9px 18px;border-radius:999px;font-size:15px;font-weight:700;background:var(--red-soft);color:var(--red);border:1px solid var(--red-line)}
-.chip.ok{background:#e6f7ee;color:var(--green);border-color:#b5e5c9}
+.chip.ok{background:#000;color:#fff;border-color:#000}
 .hr{display:flex;align-items:center;gap:10px}
 .view{font-size:17px;line-height:1.45;white-space:pre-wrap;word-break:break-word;padding:6px 0 4px}
 .item.open .it-head{padding-bottom:12px}
@@ -143,13 +143,15 @@ h1.big.sm{padding-top:0;font-size:32px}
 .wk i{position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--red)}
 .wk.on i{background:#fff}
 .card.cal .evt{font-size:16px;margin-top:6px}
-.screen.dash{background:#fff}
+.screen.dash,.screen.tlist{background:#f7f7f7}
+.screen.tlist .rule{background:#ececec}
 .dash .card{background:#fff;border-color:#e9e9e9}
 .dash .rule{background:#ececec}
 .dash .card.cal .cnt{background:var(--gray)}
 .fillcard{position:relative;overflow:hidden;isolation:isolate}
 .task.fillcard,.task.fillcard.prog,.task.fillcard.fin{background:#fff;border-color:var(--line);color:inherit}
-.task.fillcard.fin .date{color:#222}
+.task.fillcard.fin,.task.fillcard.fin .date{color:#b4b4b4}
+.task.fillcard.fin>.pill{background:#efefef;color:#9a9a9a}
 .task.fillcard>.pill{position:absolute;right:14px;top:14px;z-index:2}
 .fillcard>*:not(.fill){position:relative;z-index:1}
 .fill{position:absolute;top:-30px;bottom:-30px;left:-40px;z-index:0;pointer-events:none;
@@ -513,6 +515,11 @@ function head(title, opts = {}) {
 }
 
 const lastFills = {};
+function barColor(p) {
+  const R = [255, 140, 120], Y = [255, 205, 70], G = [70, 200, 115];
+  const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  return 'rgb(' + (p <= 80 ? mix(R, Y, p / 80) : mix(Y, G, (p - 80) / 20)).join(',') + ')';
+}
 function fillColor(p) {
   const R = [255, 228, 222], Y = [255, 245, 208], G = [216, 245, 224];
   const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
@@ -542,7 +549,7 @@ function vDash() {
 
 function taskCard(t) {
   const kind = { one: 'One-time task', rec: 'Recurring task', sched: 'Scheduled task' }[t.type];
-  const was = lastFills[t.id] || 0;
+  const was = isDone(t) ? 0 : (lastFills[t.id] || 0);
   return `<button class="task fillcard ${isDone(t) ? 'fin' : 'prog'}" data-go="task" data-id="${t.id}">
     <div class="fill ${was ? '' : 'empty0'}" data-fid="${t.id}" style="width:${was}%;--c:${fillColor(was)}"><i></i><i></i><i></i></div>
     <div class="name">${esc(t.title)}</div><div class="kind">${kind}</div><div class="date">${longDate(shownDate(t))}</div>
@@ -551,7 +558,7 @@ function taskCard(t) {
 function sortTasks(a) { return [...a].sort((x, y) => (isDone(x) - isDone(y)) || shownDate(x).localeCompare(shownDate(y))); }
 
 function vTasks() {
-  return `<div class="screen">${head('Tasks', { right: 'Due Today: ' + leftToday().length })}
+  return `<div class="screen tlist">${head('Tasks', { right: 'Due Today: ' + leftToday().length })}
   ${S.tasks.length ? sortTasks(S.tasks).map(taskCard).join('') : '<div class="empty">No tasks yet. Create your first one.</div>'}
   <div class="dashed"><span>Create Task</span><span class="plus">${ICON.plus}</span>
     <select class="native-pick" id="typepick" aria-label="Create Task"><option value="one">One-time</option><option value="rec">Recurring</option><option value="sched">Schedule</option></select></div></div>`;
@@ -592,7 +599,7 @@ function vTask() {
   return `<div class="screen"><div class="top"><button class="back" data-act="back">${ICON.back}</button></div>
   <div class="dhead"><div style="flex:1;min-width:0"><input class="t" data-own="t:${t.id}" data-f="title" value="${esc(t.title)}"><div class="dkind">${kind}</div></div>
     <button class="pill ${isDone(t) ? 'done' : ''}" data-act="togstatus">${isDone(t) ? 'Completed' : 'In progress'}</button></div>
-  <div class="pgr"><div class="bar"><b style="width:${p}%"></b></div><span class="pct">${p}%</span></div>
+  <div class="pgr"><div class="bar"><b style="width:${p}%;background:${barColor(p)}"></b></div><span class="pct">${p}%</span></div>
   <div class="meta">${meta}</div>
   ${composeSet.has(t.id) || canSave ? `<div class="compose"><div class="ch"><span>New part</span><button class="ckbtn" id="ckbtn" data-act="savedraft" ${canSave ? '' : 'disabled'} aria-label="Save part">${ICON.check}</button></div>
     ${noteBox(dOwn, t.draft, 'Write like in Notes… first line is the title')}<div class="tools">${photoBtn(dOwn)}</div></div>` : ''}
@@ -642,7 +649,7 @@ function render() {
   const fills = app.querySelectorAll('.fill[data-fid]');
   if (fills.length) requestAnimationFrame(() => requestAnimationFrame(() => fills.forEach(fl => {
     const t = S.tasks.find(x => x.id === fl.dataset.fid); if (!t) return;
-    const pf = progressOf(t);
+    const pf = isDone(t) ? 0 : progressOf(t);
     fl.style.width = pf + '%'; fl.style.setProperty('--c', fillColor(pf)); fl.classList.toggle('empty0', pf === 0);
     lastFills[t.id] = pf;
   })));
