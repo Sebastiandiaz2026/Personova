@@ -1,0 +1,37 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "personova",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-09-01",
+
+  // The app (public/index.html). /api/* goes to the Worker first.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Tasks + ideas
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "personova-db",
+      "database_id": "e32c2c50-7797-49b7-bf8e-4958a4385271"
+    }
+  ],
+
+  // Photos
+  "kv_namespaces": [
+    {
+      "binding": "IMGS",
+      "id": "d8a64aa4f0c741d6ac1f8d0388487d8e"
+    }
+  ],
+
+  // Cloudflare Access (login) — see README step 4
+  "vars": {
+    "TEAM_DOMAIN": "PEGA_AQUI.cloudflareaccess.com",
+    "POLICY_AUD": "PEGA_AQUI_EL_AUD",
+    "ALLOWED_EMAIL": "sediazcotto@gmail.com"
+  }
+}
