@@ -32,6 +32,6 @@
   "vars": {
     "TEAM_DOMAIN": "old-cake-bf65.cloudflareaccess.com",
     "POLICY_AUD": "a596e77adcdd5765611dadf497bac36c0a1dbd464ab08465a243faa86b5b52d5",
-    "ALLOWED_EMAIL": "deskal223@gmail.com"
+    "ALLOWED_EMAILS": "*"
   }
 }

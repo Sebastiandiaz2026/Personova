@@ -20,6 +20,7 @@ export default {
     if (!user) return json({ error: 'unauthorized' }, 401);
 
     try {
+      if (url.pathname === '/api/me') return json({ email: user });
       if (url.pathname === '/api/state') return await state(req, env, user);
       const m = url.pathname.match(/^\/api\/img\/([A-Za-z0-9_-]{4,64})$/);
       if (m) return await image(req, env, user, m[1]);
@@ -121,9 +122,13 @@ async function checkAccess(req, env) {
   );
   if (!ok) return null;
 
-  const email = (payload.email || payload.sub || '').toLowerCase();
-  if (env.ALLOWED_EMAIL && email !== env.ALLOWED_EMAIL.toLowerCase()) return null;
-  return email || null;
+  const email = (payload.email || '').toLowerCase();
+  if (!email) return null;
+  // ALLOWED_EMAILS: "*" = anyone who passes the Access policy, or a comma list of emails
+  const allow = (env.ALLOWED_EMAILS || env.ALLOWED_EMAIL || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
+  if (!allow.length) return null;
+  if (!allow.includes('*') && !allow.includes(email)) return null;
+  return email;
 }
 
 async function accessKey(team, kid) {

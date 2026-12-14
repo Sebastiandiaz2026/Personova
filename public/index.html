@@ -152,6 +152,8 @@ h1.big.sm{padding-top:0;font-size:32px}
 @keyframes fl2{from{transform:translate(-6%,4%) scale(.95)}to{transform:translate(4%,-6%) scale(1.08)}}
 @keyframes fl3{from{transform:translate(0,-8%)}to{transform:translate(12%,6%)}}
 @media (prefers-reduced-motion:reduce){.fill i{animation:none}}
+.dtop{display:flex;align-items:flex-end;justify-content:space-between}
+.avatar{width:40px;height:40px;border-radius:50%;background:#000;color:#fff;font-weight:800;font-size:17px;margin-bottom:2px}
 .fab{position:fixed;bottom:calc(26px + env(safe-area-inset-bottom));right:max(20px,calc(50% - 215px + 20px));width:66px;height:66px;border-radius:50%;background:#eee;display:grid;place-items:center;z-index:20}
 .fab:active{transform:scale(.94)}
 
@@ -244,18 +246,26 @@ const ICON = {
 };
 
 /* ============ storage ============ */
-const KEY = 'personova.v1';
+const CLOUD_MODE = location.protocol.startsWith('http');
+let ME = null;                       // signed-in email (cloud mode)
+try { ME = localStorage.getItem('personova.lastUser'); } catch (e) {}
+let KEY = CLOUD_MODE ? (ME ? 'personova.v1:' + ME : null) : 'personova.v1';
 let S = { tasks: [], ideas: [] };
-try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
-S.tasks.forEach(t => t.subs.forEach(x => { if (!x.v2) { if (!(x.notes || '').trim().startsWith(x.title)) x.notes = x.title + (x.notes ? '\n' + x.notes : ''); x.v2 = 1; } }));
+function loadLocal() {
+  S = { tasks: [], ideas: [] };
+  if (!KEY) return;
+  try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
+  S.tasks.forEach(t => t.subs.forEach(x => { if (!x.v2) { if (!(x.notes || '').trim().startsWith(x.title)) x.notes = x.title + (x.notes ? '\n' + x.notes : ''); x.v2 = 1; } }));
+}
+loadLocal();
 let saveT;
-function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Storage full'); } }
+function saveLocal() { if (!KEY) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Storage full'); } }
 function save() { S._u = Date.now(); clearTimeout(saveT); saveT = setTimeout(saveLocal, 150); schedulePush(); }
 
 /* ============ cloud sync (Cloudflare Worker /api) ============ */
 const CLOUD = location.protocol.startsWith('http');
 let pushT, pushing = false, cloudOK = null;
-function schedulePush() { if (!CLOUD) return; clearTimeout(pushT); pushT = setTimeout(push, 900); }
+function schedulePush() { if (!CLOUD || !ME) return; clearTimeout(pushT); pushT = setTimeout(push, 900); }
 async function push() {
   if (pushing) { schedulePush(); return; }
   pushing = true;
@@ -271,8 +281,21 @@ function adopt(j) {
   S = Object.assign({ tasks: [], ideas: [] }, j.data); S._u = j.updated; saveLocal();
   if (!/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { rollover(); purge(); render(); }
 }
-async function pull() {
+async function whoami() {
   if (!CLOUD) return;
+  try {
+    const r = await fetch('/api/me', { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json(); if (!j.email) return;
+    if (j.email !== ME) {
+      ME = j.email; KEY = 'personova.v1:' + ME;
+      try { localStorage.setItem('personova.lastUser', ME); } catch (e) {}
+      loadLocal(); rollover(); purge(); render();
+    }
+  } catch (e) {}
+}
+async function pull() {
+  if (!CLOUD || !ME) return;
   try {
     const r = await fetch('/api/state', { cache: 'no-store' });
     if (!r.ok) { cloudOK = false; return; }
@@ -296,7 +319,7 @@ async function flushImgs() {
   for (const id of p) { const b = await imgGetLocal(id); if (b && !(await upImg(id, b))) left.push(id); }
   setPend(left);
 }
-window.addEventListener('pagehide', () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (CLOUD && pushT) { clearTimeout(pushT); try { fetch('/api/state', { method: 'PUT', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ updated: S._u || Date.now(), data: S }) }); } catch (e) {} } });
+window.addEventListener('pagehide', () => { try { if (KEY) localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (CLOUD && pushT) { clearTimeout(pushT); try { fetch('/api/state', { method: 'PUT', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ updated: S._u || Date.now(), data: S }) }); } catch (e) {} } });
 
 /* images live in IndexedDB (blobs), referenced by id */
 const memImgs = new Map();
@@ -442,7 +465,7 @@ function vDash() {
     week += `<div class="wk ${k === td ? 'on' : ''}"><small>${DOW[i]}</small><b>${d.getDate()}</b>${has.has(k) ? '<i></i>' : ''}</div>`; }
   const upc = sched.filter(t => t.date >= td).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 2)
     .map(t => `<div class="evt"><i></i><span>${mdDate(t.date)} - ${esc(t.title)}</span></div>`).join('');
-  return `<div class="screen dash"><h1 class="big">Dashboard</h1><div class="rule" style="margin-top:14px"></div>
+  return `<div class="screen dash"><div class="dtop"><h1 class="big">Dashboard</h1>${ME ? `<button class="avatar" data-act="account" aria-label="Account">${esc(ME[0].toUpperCase())}</button>` : ''}</div><div class="rule" style="margin-top:14px"></div>
   <button class="card cal" data-go="cal"><div class="row"><h2>Calendar</h2><span class="cnt">${MONTHS[now.getMonth()].slice(0, 3)}</span></div>
     <div class="week">${week}</div>
     ${upc || '<div class="sub">No upcoming events</div>'}</button>
@@ -681,6 +704,13 @@ app.addEventListener('click', async e => {
       if (composeSet.has(t.id)) { const sc = app.firstChild; sc.scrollTop = 0; const ta = app.querySelector('.compose textarea'); ta && ta.focus({ preventScroll: true }); }
       break;
     }
+    case 'account': {
+      openSheet(`<h3>Account</h3><div style="font-size:16px;color:#555;margin-bottom:18px;word-break:break-all">${esc(ME)}</div>
+        <div class="btns"><button data-x="cancel">Close</button><button class="go" data-x="out">Log out</button></div>`);
+      $('#sheet').onclick = ev => { const b = ev.target.closest('[data-x]'); if (!b) return;
+        if (b.dataset.x === 'out') { try { localStorage.removeItem('personova.lastUser'); } catch (e) {} location.href = '/cdn-cgi/access/logout'; } else closeSheet(); };
+      break;
+    }
     case 'savedraft': {
       const d = t.draft;
       if (!d.notes.trim() && !d.imgs.length) break;
@@ -786,7 +816,7 @@ window.addEventListener('keydown', e => {
 });
 
 /* ============ boot ============ */
-rollover(); purge(); render(); pull();
+rollover(); purge(); render(); whoami().then(pull);
 setInterval(() => { if (!document.hidden) pull(); }, 60000);
 window.addEventListener('online', pull);
 let lastDay = today();
