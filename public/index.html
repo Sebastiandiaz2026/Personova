@@ -154,6 +154,21 @@ h1.big.sm{padding-top:0;font-size:32px}
 @media (prefers-reduced-motion:reduce){.fill i{animation:none}}
 .dtop{display:flex;align-items:flex-end;justify-content:space-between}
 .avatar{width:40px;height:40px;border-radius:50%;background:#000;color:#fff;font-weight:800;font-size:17px;margin-bottom:2px}
+.screen.login{display:flex;align-items:center;justify-content:center;padding-bottom:40px}
+.lg-wrap{width:100%;max-width:360px;margin:auto}
+.lg-mark{width:56px;height:56px;border-radius:18px;background:#000;color:#fff;display:grid;place-items:center;font-weight:800;font-size:26px;margin-bottom:18px}
+.lg-t{padding:0 0 2px}
+.lg-sub{margin:0 0 22px;color:#888;font-size:16px;font-weight:500}
+.seg{display:flex;background:var(--gray);border-radius:999px;padding:4px;margin-bottom:20px}
+.seg button{flex:1;padding:11px;border-radius:999px;font-weight:700;font-size:15px;color:#777}
+.seg button.on{background:#fff;color:#000;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.lf{display:block;margin-bottom:14px}
+.lf span{display:block;font-size:13px;font-weight:600;color:#777;margin-bottom:6px}
+.lf input{width:100%;border:1px solid var(--line);border-radius:16px;padding:15px 16px;font-size:17px;outline:0;background:#fff}
+.lf input:focus{border-color:#000}
+.lg-err{min-height:20px;color:var(--red);font-size:14px;font-weight:600;margin:2px 2px 10px}
+.lg-go{width:100%;padding:16px;border-radius:999px;background:#000;color:#fff;font-weight:700;font-size:17px}
+.lg-go:disabled{opacity:.5}
 .fab{position:fixed;bottom:calc(26px + env(safe-area-inset-bottom));right:max(20px,calc(50% - 215px + 20px));width:66px;height:66px;border-radius:50%;background:#eee;display:grid;place-items:center;z-index:20}
 .fab:active{transform:scale(.94)}
 
@@ -272,6 +287,7 @@ async function push() {
   try {
     const r = await fetch('/api/state', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ updated: S._u || Date.now(), data: S }) });
     if (r.status === 409) { const j = await r.json(); adopt(j); }
+    if (r.status === 401) showLogin();
     cloudOK = r.ok || r.status === 409;
   } catch (e) { cloudOK = false; }
   pushing = false;
@@ -285,19 +301,62 @@ async function whoami() {
   if (!CLOUD) return;
   try {
     const r = await fetch('/api/me', { cache: 'no-store' });
+    if (r.status === 401) { showLogin(); return; }
     if (!r.ok) return;
     const j = await r.json(); if (!j.email) return;
     if (j.email !== ME) {
       ME = j.email; KEY = 'personova.v1:' + ME;
       try { localStorage.setItem('personova.lastUser', ME); } catch (e) {}
-      loadLocal(); rollover(); purge(); render();
+      loadLocal(); rollover(); purge();
     }
+    if (cur().v === 'login') stack = [{ v: 'dash' }];
+    render();
   } catch (e) {}
 }
+function showLogin() {
+  ME = null; KEY = null; S = { tasks: [], ideas: [] };
+  try { localStorage.removeItem('personova.lastUser'); } catch (e) {}
+  stack = [{ v: 'login' }]; closeSheet(); render();
+}
+async function doLogout() {
+  try { await fetch('/api/logout', { method: 'POST' }); } catch (e) {}
+  showLogin();
+}
+let loginMode = 'login';
+function vLogin() {
+  const su = loginMode === 'signup';
+  return `<div class="screen login"><div class="lg-wrap">
+    <div class="lg-mark">P</div>
+    <h1 class="big lg-t">Personova</h1>
+    <p class="lg-sub">${su ? 'Create your account' : 'Welcome back'}</p>
+    <div class="seg"><button class="${su ? '' : 'on'}" data-act="lgmode" data-m="login">Log in</button><button class="${su ? 'on' : ''}" data-act="lgmode" data-m="signup">Sign up</button></div>
+    <form id="lgform" autocomplete="on">
+      <label class="lf"><span>Email</span><input type="email" name="email" id="lgemail" autocomplete="email" required placeholder="you@email.com"></label>
+      <label class="lf"><span>Password</span><input type="password" name="password" id="lgpass" autocomplete="${su ? 'new-password' : 'current-password'}" required minlength="${su ? 8 : 1}" placeholder="${su ? 'At least 8 characters' : 'Your password'}"></label>
+      <div class="lg-err" id="lgerr"></div>
+      <button class="lg-go" type="submit" id="lggo">${su ? 'Create account' : 'Log in'}</button>
+    </form></div></div>`;
+}
+async function submitLogin(e) {
+  e.preventDefault();
+  const email = $('#lgemail').value.trim(), password = $('#lgpass').value, err = $('#lgerr'), btn = $('#lggo');
+  err.textContent = ''; btn.disabled = true; btn.textContent = '…';
+  try {
+    const r = await fetch(loginMode === 'signup' ? '/api/signup' : '/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { err.textContent = j.error || 'Something went wrong. Try again.'; btn.disabled = false; btn.textContent = loginMode === 'signup' ? 'Create account' : 'Log in'; return; }
+    ME = j.email; KEY = 'personova.v1:' + ME;
+    try { localStorage.setItem('personova.lastUser', ME); } catch (e2) {}
+    loadLocal(); rollover(); purge();
+    stack = [{ v: 'dash' }]; render(); pull();
+  } catch (e3) { err.textContent = 'No connection. Try again.'; btn.disabled = false; btn.textContent = loginMode === 'signup' ? 'Create account' : 'Log in'; }
+}
+document.addEventListener('submit', e => { if (e.target.id === 'lgform') submitLogin(e); });
 async function pull() {
   if (!CLOUD || !ME) return;
   try {
     const r = await fetch('/api/state', { cache: 'no-store' });
+    if (r.status === 401) { showLogin(); return; }
     if (!r.ok) { cloudOK = false; return; }
     cloudOK = true;
     const j = await r.json();
@@ -571,7 +630,7 @@ function vCal() {
 function render() {
   const sc = app.firstChild && app.firstChild.scrollTop || 0;
   const v = cur().v;
-  app.innerHTML = { dash: vDash, tasks: vTasks, task: vTask, ideas: vIdeas, idea: vIdea, cal: vCal }[v]();
+  app.innerHTML = { login: vLogin, dash: vDash, tasks: vTasks, task: vTask, ideas: vIdeas, idea: vIdea, cal: vCal }[v]();
   const s = app.firstChild; if (s) s.scrollTop = sc;
   if (v === 'dash') {
     const pf = dashFill(), fl = app.querySelector('.fill');
@@ -704,11 +763,12 @@ app.addEventListener('click', async e => {
       if (composeSet.has(t.id)) { const sc = app.firstChild; sc.scrollTop = 0; const ta = app.querySelector('.compose textarea'); ta && ta.focus({ preventScroll: true }); }
       break;
     }
+    case 'lgmode': loginMode = el.dataset.m; render(); break;
     case 'account': {
       openSheet(`<h3>Account</h3><div style="font-size:16px;color:#555;margin-bottom:18px;word-break:break-all">${esc(ME)}</div>
         <div class="btns"><button data-x="cancel">Close</button><button class="go" data-x="out">Log out</button></div>`);
       $('#sheet').onclick = ev => { const b = ev.target.closest('[data-x]'); if (!b) return;
-        if (b.dataset.x === 'out') { try { localStorage.removeItem('personova.lastUser'); } catch (e) {} location.href = '/cdn-cgi/access/logout'; } else closeSheet(); };
+        if (b.dataset.x === 'out') doLogout(); else closeSheet(); };
       break;
     }
     case 'savedraft': {
@@ -816,6 +876,7 @@ window.addEventListener('keydown', e => {
 });
 
 /* ============ boot ============ */
+if (CLOUD && !ME) stack = [{ v: 'login' }];
 rollover(); purge(); render(); whoami().then(pull);
 setInterval(() => { if (!document.hidden) pull(); }, 60000);
 window.addEventListener('online', pull);
