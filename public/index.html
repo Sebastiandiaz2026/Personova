@@ -68,6 +68,15 @@ h1.big.sm{padding-top:0;font-size:32px}
 .menu button svg{width:21px;height:21px;flex:none}
 .menu button:active{background:rgba(0,0,0,.08)}
 .native-pick{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none}
+.pct-pill{min-width:56px;text-align:center;transition:background .3s}
+.task .kind{font-size:15px}
+.mrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}
+.meta{flex-direction:column;align-items:flex-start;gap:10px}
+.seg2{display:inline-flex;background:var(--gray);border-radius:999px;padding:3px}
+.seg2 button{padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700;color:#777}
+.seg2 button.on{background:#000;color:#fff}
+.seg2.big{display:flex}
+.seg2.big button{flex:1;padding:12px;font-size:15px}
 .gimg{position:relative;flex:none;scroll-snap-align:start}
 .gx{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .gx:active{background:rgba(0,0,0,.8)}
@@ -294,6 +303,7 @@ function loadLocal() {
   S = { tasks: [], ideas: [] };
   if (!KEY) return;
   try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
+  migrate(S);
   S.tasks.forEach(t => t.subs.forEach(x => { if (!x.v2) { if (!(x.notes || '').trim().startsWith(x.title)) x.notes = x.title + (x.notes ? '\n' + x.notes : ''); x.v2 = 1; } }));
 }
 loadLocal();
@@ -318,7 +328,7 @@ async function push() {
 }
 function adopt(j) {
   if (!j || !j.data) return;
-  S = Object.assign({ tasks: [], ideas: [] }, j.data); S._u = j.updated; saveLocal();
+  S = Object.assign({ tasks: [], ideas: [] }, j.data); migrate(S); S._u = j.updated; saveLocal();
   if (!/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { rollover(); purge(); render(); }
 }
 async function whoami() {
@@ -463,19 +473,27 @@ async function compress(file) {
 }
 
 /* ============ domain ============ */
-const activeOn = (t, d) => t.type === 'rec' && (!t.days.length || t.days.includes(d.getDay()));
+const isSched = t => t.act === 'sched';
+const KIND = { one: 'One-time', rec: 'Recurring' };
+function migrate(st) {
+  (st.tasks || []).forEach(t => {
+    if (t.type === 'sched') { t.type = 'one'; t.act = 'sched'; }
+    if (!t.act) t.act = 'now';
+  });
+}
+const activeOn = (t, d) => t.type === 'rec' && (!isSched(t) || fmt(d) >= t.date) && (!t.days.length || t.days.includes(d.getDay()));
 function nextActive(t) {
-  const d = new Date();
+  const d = isSched(t) && t.date > today() ? parse(t.date) : new Date();
   for (let i = 0; i < 8; i++) { if (activeOn(t, d)) return fmt(d); d.setDate(d.getDate() + 1); }
-  return today();
+  return isSched(t) ? t.date : today();
 }
-const shownDate = t => t.type === 'rec' ? nextActive(t) : t.date;
+const shownDate = t => t.type === 'rec' ? nextActive(t) : (isSched(t) ? t.date : today());
 function dueToday(t) {
-  const td = today();
   if (t.type === 'rec') return activeOn(t, new Date());
-  if (t.type === 'one') return t.date <= td;
-  return t.date === td;
+  return isSched(t) ? t.date <= today() : true;
 }
+const shortDate = s => { const d = parse(s); return MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate(); };
+function pctColor(p) { return p < 20 ? ['#ff4528', '#fff'] : p < 40 ? ['#ff8a1f', '#fff'] : p < 60 ? ['#f6c000', '#000'] : p < 80 ? ['#14b8a6', '#fff'] : ['#00b050', '#fff']; }
 const isDone = t => t.status === 'done';
 const leftToday = () => S.tasks.filter(t => dueToday(t) && !isDone(t));
 function progressOf(t) {
@@ -493,8 +511,8 @@ function rollover() {
   if (ch) save();
   return ch;
 }
-function newTask(type, title, date, days) {
-  return { id: uid(), type, title: title || 'Untitled', date: date || today(), days: days || [], status: 'prog', lastReset: today(), notes: '', imgs: [], subs: [], draft: { notes: '', imgs: [] } };
+function newTask(type, title, date, days, act) {
+  return { id: uid(), type, act: act || 'now', title: title || 'Untitled', date: date || today(), days: days || [], status: 'prog', lastReset: today(), notes: '', imgs: [], subs: [], draft: { notes: '', imgs: [] } };
 }
 function owner(own) {
   const p = own.split(':');
@@ -550,7 +568,7 @@ function vDash() {
   const left = leftToday(), first = left[0];
   const idea = [...S.ideas].sort((a, b) => b.updated - a.updated)[0];
   const ws = new Date(now); ws.setDate(now.getDate() - now.getDay());
-  const sched = S.tasks.filter(t => t.type === 'sched' && !isDone(t));
+  const sched = S.tasks.filter(t => isSched(t) && !isDone(t));
   const has = new Set(sched.map(t => t.date));
   let week = '';
   for (let i = 0; i < 7; i++) { const d = new Date(ws); d.setDate(ws.getDate() + i); const k = fmt(d);
@@ -567,12 +585,13 @@ function vDash() {
 }
 
 function taskCard(t) {
-  const kind = { one: 'One-time task', rec: 'Recurring task', sched: 'Scheduled task' }[t.type];
+  const kind = KIND[t.type] + (isSched(t) ? ': ' + shortDate(t.date) : '');
+  const p = progressOf(t), [pbg, pfg] = pctColor(p);
   const was = isDone(t) ? 0 : (lastFills[t.id] || 0);
   return `<button class="task fillcard ${isDone(t) ? 'fin' : 'prog'}" data-go="task" data-id="${t.id}">
     <div class="fill ${was ? '' : 'empty0'}" data-fid="${t.id}" style="width:${was}%;--c:${fillColor(was)}"><i></i><i></i><i></i></div>
-    <div class="name">${esc(t.title)}</div><div class="kind">${kind}</div><div class="date">${longDate(shownDate(t))}</div>
-    <span class="pill ${isDone(t) ? 'done' : ''}">${isDone(t) ? 'Completed' : 'In progress'}</span></button>`;
+    <div class="name">${esc(t.title)}</div><div class="kind">${kind}</div>
+    ${isDone(t) ? '<span class="pill done">Completed</span>' : `<span class="pill pct-pill" style="background:${pbg};color:${pfg}">${p}%</span>`}</button>`;
 }
 function sortTasks(a) { return [...a].sort((x, y) => (isDone(x) - isDone(y)) || shownDate(x).localeCompare(shownDate(y))); }
 
@@ -580,7 +599,7 @@ function vTasks() {
   return `<div class="screen tasksscr">${head('Tasks', { right: 'Due Today: ' + leftToday().length })}
   ${S.tasks.length ? sortTasks(S.tasks).map(taskCard).join('') : '<div class="empty">No tasks yet. Create your first one.</div>'}
   <div class="dashed"><span>Create Task</span><span class="plus">${ICON.plus}</span>
-    <select class="native-pick" id="typepick" aria-label="Create Task"><option value="one">One-time</option><option value="rec">Recurring</option><option value="sched">Schedule</option></select></div></div>`;
+    <select class="native-pick" id="typepick" aria-label="Create Task"><option value="one">One-time</option><option value="rec">Recurring</option></select></div></div>`;
 }
 
 function gallery(own, imgs) {
@@ -598,11 +617,12 @@ function noteBox(own, o, ph) {
 
 function vTask() {
   const t = S.tasks.find(x => x.id === cur().id); if (!t) { stack.pop(); return vTasks(); }
-  const kind = { one: 'One-time task', rec: 'Recurring task', sched: 'Scheduled task' }[t.type];
+  const kind = KIND[t.type];
   const p = progressOf(t);
-  const meta = t.type === 'rec'
-    ? `<label>Repeats</label><div class="days">${DOW.map((l, i) => `<button data-act="daytog" data-d="${i}" class="${t.days.includes(i) ? 'on' : ''}">${l}</button>`).join('')}</div>`
-    : `<label>${t.type === 'sched' ? 'Scheduled for' : 'Due'}</label><input type="date" data-act="setdate" value="${t.date}">`;
+  const meta = (t.type === 'rec'
+    ? `<div class="mrow"><label>Repeats</label><div class="days">${DOW.map((l, i) => `<button data-act="daytog" data-d="${i}" class="${t.days.includes(i) ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : '')
+    + `<div class="mrow"><label>Activation</label><div class="seg2"><button data-act="setact" data-v="now" class="${isSched(t) ? '' : 'on'}">Now</button><button data-act="setact" data-v="sched" class="${isSched(t) ? 'on' : ''}">Scheduled</button></div>
+       ${isSched(t) ? `<input type="date" data-act="setdate" value="${t.date}">` : ''}</div>`;
   const dOwn = 'd:' + t.id; t.draft = t.draft || { notes: '', imgs: [] };
   const subs = orderedSubs(t).map(s => {
     const own = 's:' + t.id + ':' + s.id, open = openSet.has(own);
@@ -644,13 +664,13 @@ function vIdea() {
 
 function vCal() {
   const { y, m } = calM, first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay());
-  const has = new Set(S.tasks.filter(t => t.type === 'sched').map(t => t.date));
+  const has = new Set(S.tasks.filter(isSched).map(t => t.date));
   let cells = '';
   for (let i = 0; i < 42; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i); const s = fmt(d);
     cells += `<button class="d ${d.getMonth() !== m ? 'out' : ''} ${s === today() ? 'today' : ''} ${s === calSel ? 'sel' : ''}" data-act="calpick" data-date="${s}">${d.getDate()}${has.has(s) ? '<i class="dot"></i>' : ''}</button>`;
   }
-  const day = S.tasks.filter(t => t.type === 'sched' && t.date === calSel);
+  const day = S.tasks.filter(t => isSched(t) && t.date === calSel);
   return `<div class="screen">${head('Calendar')}
   <div class="mnav"><button data-act="calprev">${ICON.back}</button><b>${MONTHS[m]} ${y}</b><button data-act="calnext" style="transform:scaleX(-1)">${ICON.back}</button></div>
   <div class="grid">${DOW.map(d => `<div class="wd">${d}</div>`).join('')}${cells}</div>
@@ -715,36 +735,38 @@ function typeMenu(anchor) {
 function daysHtml(sel) { return `<div class="days" id="cdays">${DOW.map((l, i) => `<button type="button" data-d="${i}" class="${sel.includes(i) ? 'on' : ''}">${l}</button>`).join('')}</div>`; }
 const dlabel = d => d === today() ? 'Today' : longDate(d);
 function createSheet(type, date) {
-  const label = { one: 'One-time task', rec: 'Recurring task', sched: 'Scheduled task' }[type];
-  openSheet(`<h3>New ${label}</h3>
+  let act = date ? 'sched' : 'now';
+  const dv = date || today();
+  openSheet(`<h3>New ${KIND[type]}</h3>
     <label class="f"><span>Name</span><input type="text" id="cname" placeholder="e.g. FRSH CO" autocomplete="off"></label>
-    ${type === 'rec' ? `<div class="f"><span>Repeat on (none selected = every day)</span>${daysHtml([0,1,2,3,4,5,6])}</div>`
-      : `<div class="f"><span>${type === 'sched' ? 'Date' : 'Due date'}</span><div class="dpick"><b id="cdlabel">${dlabel(date || today())}</b>
-          <button type="button" class="tbtn" id="cdbtn">Change date</button><input type="date" id="cdate" value="${date || today()}" tabindex="-1"></div></div>`}
+    ${type === 'rec' ? `<div class="f"><span>Repeat on (none selected = every day)</span>${daysHtml([0,1,2,3,4,5,6])}</div>` : ''}
+    <div class="f"><span>Activation</span><div class="seg2 big" id="cact"><button type="button" data-v="now">Now</button><button type="button" data-v="sched">Scheduled</button></div></div>
+    <div class="f" id="cdwrap"><div class="dpick"><b id="cdlabel">${dlabel(dv)}</b>
+      <button type="button" class="tbtn" id="cdbtn">Change date</button><input type="date" id="cdate" value="${dv}" tabindex="-1"></div></div>
     <div class="btns"><button data-x="cancel">Cancel</button><button class="go" data-x="ok">Create</button></div>`);
-  const sh = $('#sheet'), name = sh.querySelector('#cname');
+  const sh = $('#sheet'), name = sh.querySelector('#cname'), dp = sh.querySelector('#cdate');
+  const setAct = v => { act = v; sh.querySelectorAll('#cact button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); sh.querySelector('#cdwrap').style.display = v === 'sched' ? '' : 'none'; };
+  setAct(act);
   const ok = () => {
     const days = type === 'rec' ? [...sh.querySelectorAll('#cdays .on')].map(b => +b.dataset.d) : [];
-    const dt = type === 'rec' ? today() : (sh.querySelector('#cdate').value || today());
-    const t = newTask(type, name.value.trim(), dt, days.length === 7 ? [] : days);
+    const dt = act === 'sched' ? (dp.value || today()) : today();
+    const t = newTask(type, name.value.trim(), dt, days.length === 7 ? [] : days, act);
     if (type === 'rec' && !activeOn(t, new Date())) t.lastReset = '';
     S.tasks.push(t); save(); closeSheet();
-    if (type === 'sched') calSel = dt;
+    if (act === 'sched') calSel = dt;
     composeSet.add(t.id);
     go('task', { id: t.id });
     setTimeout(() => { const ta = app.querySelector('.compose textarea'); ta && ta.focus({ preventScroll: true }); }, 80);
   };
   sh.onclick = e => {
     const d = e.target.closest('#cdays button'); if (d) { d.classList.toggle('on'); return; }
+    const a2 = e.target.closest('#cact button'); if (a2) { setAct(a2.dataset.v); return; }
     const b = e.target.closest('[data-x]'); if (!b) return;
     b.dataset.x === 'ok' ? ok() : closeSheet();
   };
   name.onkeydown = e => { if (e.key === 'Enter') ok(); };
-  const dp = sh.querySelector('#cdate');
-  if (dp) {
-    sh.querySelector('#cdbtn').onclick = () => { try { dp.showPicker(); } catch (e) { dp.focus(); dp.click(); } };
-    dp.onchange = () => { if (!dp.value) dp.value = today(); sh.querySelector('#cdlabel').textContent = dlabel(dp.value); };
-  }
+  sh.querySelector('#cdbtn').onclick = () => { try { dp.showPicker(); } catch (e) { dp.focus(); dp.click(); } };
+  dp.onchange = () => { if (!dp.value) dp.value = today(); sh.querySelector('#cdlabel').textContent = dlabel(dp.value); };
 }
 function subSheet(tid) {
   openSheet(`<h3>New item</h3><label class="f"><input type="text" id="sname" placeholder="What needs to be done?" autocomplete="off"></label>
@@ -831,6 +853,7 @@ app.addEventListener('click', async e => {
       if (isDone(t)) setDone(t, false); else { t.status = 'done'; setDone(t, true); }
       save(); render(); break;
     }
+    case 'setact': { const v = el.dataset.v; if (v === 'sched' && !isSched(t)) { t.act = 'sched'; if (!t.date) t.date = today(); calSel = t.date; } else if (v === 'now') t.act = 'now'; if (t.type === 'rec') { t.lastReset = ''; rollover(); } save(); render(); break; }
     case 'daytog': { const d = +el.dataset.d; t.days = t.days.includes(d) ? t.days.filter(x => x !== d) : [...t.days, d]; save(); render(); break; }
     case 'delsub': case 'deltask': case 'delidea': {
       const key = a + (el.dataset.sid || '');
@@ -845,7 +868,7 @@ app.addEventListener('click', async e => {
     case 'calprev': calM.m--; if (calM.m < 0) { calM.m = 11; calM.y--; } render(); break;
     case 'calnext': calM.m++; if (calM.m > 11) { calM.m = 0; calM.y++; } render(); break;
     case 'calpick': calSel = el.dataset.date; render(); break;
-    case 'caladd': createSheet('sched', calSel); break;
+    case 'caladd': createSheet('one', calSel); break;
     case 'imgdel': {
       e.stopPropagation();
       const o = owner(el.dataset.own); if (!o) break;
@@ -865,7 +888,7 @@ app.addEventListener('click', async e => {
 app.addEventListener('change', async e => {
   const el = e.target;
   if (el.id === 'typepick') { const v = el.value; el.selectedIndex = -1; if (v) createSheet(v); return; }
-  if (el.dataset.act === 'setdate') { const t = S.tasks.find(x => x.id === cur().id); if (el.value) { t.date = el.value; if (t.type === 'sched') calSel = el.value; save(); } return; }
+  if (el.dataset.act === 'setdate') { const t = S.tasks.find(x => x.id === cur().id); if (el.value) { t.date = el.value; calSel = el.value; if (t.type === 'rec') { t.lastReset = ''; rollover(); } save(); render(); } return; }
   if (el.type === 'file') { await addImages(el.dataset.own, [...el.files]); el.value = ''; }
 });
 app.addEventListener('input', e => {
