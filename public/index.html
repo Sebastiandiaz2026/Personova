@@ -277,6 +277,10 @@ h1.big.sm{padding-top:0;font-size:32px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));background:#111;color:#fff;padding:12px 16px;border-radius:999px;font-size:14px;font-weight:600;z-index:120;display:flex;gap:14px;align-items:center;max-width:92vw;animation:in .2s}
 .toast button{color:#7fd0ff;font-weight:800}
 
+.dnav{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;padding:4px 0 0}
+.dnav-t{margin:0;text-align:center;font-size:28px;font-weight:800;letter-spacing:-.02em}
+.burger{width:44px;height:44px;display:grid;place-items:center;margin-left:-6px}
+.dnav .avatar{justify-self:end;margin:0}
 /* settings */
 .set-sec{font-size:13px;font-weight:700;color:#8e8e93;text-transform:uppercase;letter-spacing:.05em;margin:6px 6px 8px}
 .set-card{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;margin-bottom:22px}
@@ -666,7 +670,7 @@ function vDash() {
     week += `<div class="wk ${k === td ? 'on' : ''}"><small>${DOW[i]}</small><b>${d.getDate()}</b>${has.has(k) ? '<i></i>' : ''}</div>`; }
   const upc = sched.filter(t => t.date >= td).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 2)
     .map(t => `<div class="evt"><i></i><span>${mdDate(t.date)} - ${esc(t.title)}</span></div>`).join('');
-  return `<div class="screen dash"><div class="top"><button class="back" data-act="settings" aria-label="Settings">${ICON.burger}</button></div><div class="dtop"><h1 class="big" style="padding-top:2px">Dashboard</h1>${ME ? `<button class="avatar" data-act="account" aria-label="Account">${esc(ME[0].toUpperCase())}</button>` : ''}</div><div class="rule" style="margin-top:14px"></div>
+  return `<div class="screen dash"><div class="dnav"><button class="burger" data-act="settings" aria-label="Settings">${ICON.burger}</button><h1 class="dnav-t">Dashboard</h1>${ME ? `<button class="avatar" data-act="account" aria-label="Account">${esc(ME[0].toUpperCase())}</button>` : '<span></span>'}</div><div class="rule" style="margin-top:14px"></div>
   <button class="card cal" data-go="cal"><div class="row"><h2>Calendar</h2><span class="cnt">${MONTHS[now.getMonth()].slice(0, 3)}</span></div>
     <div class="week">${week}</div>
     ${upc || '<div class="sub">No upcoming events</div>'}</button>
