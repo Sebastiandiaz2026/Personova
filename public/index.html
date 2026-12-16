@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<script>try{if(localStorage.getItem("personova.theme")==="dark"){document.documentElement.classList.add("dark");document.querySelector('meta[name="theme-color"]').content="#000000"}}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Personova</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -275,6 +276,76 @@ h1.big.sm{padding-top:0;font-size:32px}
 .dayh{font-size:18px;font-weight:800;margin:4px 4px 12px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));background:#111;color:#fff;padding:12px 16px;border-radius:999px;font-size:14px;font-weight:600;z-index:120;display:flex;gap:14px;align-items:center;max-width:92vw;animation:in .2s}
 .toast button{color:#7fd0ff;font-weight:800}
+
+/* settings */
+.set-sec{font-size:13px;font-weight:700;color:#8e8e93;text-transform:uppercase;letter-spacing:.05em;margin:6px 6px 8px}
+.set-card{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;margin-bottom:22px}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 16px;min-height:54px;font-size:17px;font-weight:600;text-align:left}
+.set-row+.set-row{border-top:1px solid #ececec}
+.set-row.red{color:#ff3b30}
+.set-mail{font-weight:500;color:#555;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-row .seg2 button{padding:8px 18px;font-size:14px}
+
+/* ============ dark mode ============ */
+html.dark{--gray:#2c2c2e;--line:#2c2c2e;--ink:#f5f5f7;--mute:#8e8e93;color-scheme:dark}
+html.dark,html.dark body{background:#000}
+html.dark #frame{background:#000;box-shadow:none}
+html.dark .screen.dash,html.dark .screen.tasksscr{background:#000}
+html.dark .rule,html.dark .dash .rule,html.dark .screen.tasksscr .rule{background:#1c1c1e}
+html.dark .card,html.dark .dash .card{background:#1c1c1e;border-color:#2c2c2e}
+html.dark .card .sub,html.dark .dkind,html.dark .empty,html.dark .lg-sub,html.dark .lf span,html.dark .sheet .f span,html.dark .grid .wd,html.dark .compose .ch{color:#8e8e93}
+html.dark .task,html.dark .task.fillcard,html.dark .task.fillcard.prog,html.dark .task.fillcard.fin{background:#1c1c1e;border-color:#2c2c2e}
+html.dark .task.fillcard.fin,html.dark .task.fillcard.fin .date{color:#5a5a5e}
+html.dark .task.fillcard.fin>.pill,html.dark .pill.done,html.dark .pill.zero{background:#2c2c2e;color:#8e8e93}
+html.dark .task .date{color:#c7c7cc}
+html.dark .dashed{border-color:#3a3a3c;color:#8e8e93}
+html.dark .dashed .plus,html.dark .fab{background:#2c2c2e;color:#fff}
+html.dark .item,html.dark .compose,html.dark .set-card{background:#1c1c1e;border-color:#2c2c2e}
+html.dark .set-row+.set-row{border-top-color:#2c2c2e}
+html.dark .set-mail{color:#c7c7cc}
+html.dark .item.done .it-title{color:#5a5a5e}
+html.dark .item.done .it-st{color:#fff}
+html.dark .it-body{border-top-color:#2c2c2e}
+html.dark .note::placeholder{color:#636366}
+html.dark .ckbtn{background:#fff;color:#000}
+html.dark .bar{background:#3a3a3c}
+html.dark .dotsbtn,html.dark .ibtn,html.dark .tbtn,html.dark .mnav button{background:#2c2c2e;color:#fff}
+html.dark .ibtn.del,html.dark .tbtn.danger{color:#ff453a}
+html.dark .donebtn3{background:#2c2c2e;color:#fff}
+html.dark .donebtn3.on{background:#fff;color:#000}
+html.dark .seg2{background:#2c2c2e}
+html.dark .seg2 button{color:#8e8e93}
+html.dark .seg2 button.on{background:#fff;color:#000}
+html.dark .seg{background:#1c1c1e}
+html.dark .seg button.on{background:#3a3a3c;color:#fff;box-shadow:none}
+html.dark .lf input,html.dark .sheet input[type=text],html.dark .sheet input[type=date],html.dark .meta input[type=date]{background:#1c1c1e;border-color:#38383a;color:#fff}
+html.dark .lf input:focus,html.dark .sheet input:focus{border-color:#fff}
+html.dark .lg-go,html.dark .lg-mark,html.dark .avatar,html.dark .sheet .btns .go{background:#fff;color:#000}
+html.dark #sheet{background:rgba(0,0,0,.55)}
+html.dark .sheet{background:#1c1c1e}
+html.dark .sheet .btns button{background:#2c2c2e}
+html.dark .dpick{border-color:#38383a}
+html.dark .days button{border-color:#38383a;color:#8e8e93}
+html.dark .days button.on{background:#fff;color:#000;border-color:#fff}
+html.dark .menu{background:rgba(44,44,46,.85);box-shadow:0 10px 40px rgba(0,0,0,.6),0 0 0 .5px rgba(255,255,255,.08)}
+html.dark .menu button,html.dark .menu .mi{color:#fff}
+html.dark .menu .mi.red{color:#ff453a}
+html.dark .menu button+button,html.dark .menu .mi+.mi{border-top-color:rgba(84,84,88,.65)}
+html.dark .menu button:active,html.dark .menu .mi:active{background:rgba(255,255,255,.1)}
+html.dark .gal{background:#2c2c2e;border-color:#38383a}
+html.dark .gal.open{background:#3a3a3c}
+html.dark .gal-track img{background:#3a3a3c}
+html.dark .grid .d.today{background:#2c2c2e}
+html.dark .grid .d.sel{background:#fff;color:#000}
+html.dark .grid .d.sel .dot{background:#000}
+html.dark .grid .d.out{color:#48484a}
+html.dark .wk small{color:#8e8e93}
+html.dark .wk.on{background:#fff;color:#000}
+html.dark .wk.on small{color:#555}
+html.dark .wk.on i{background:#000}
+html.dark .cnt,html.dark .dash .card.cal .cnt{background:#2c2c2e;color:#c7c7cc}
+html.dark .toast{background:#2c2c2e}
+html.dark .chip.ok{background:#fff;color:#000;border-color:#fff}
 </style>
 </head>
 <body>
@@ -305,6 +376,7 @@ const ICON = {
   plus: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   img: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg>',
   check: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
+  burger: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   dots: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>',
   full: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   xs: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -594,7 +666,7 @@ function vDash() {
     week += `<div class="wk ${k === td ? 'on' : ''}"><small>${DOW[i]}</small><b>${d.getDate()}</b>${has.has(k) ? '<i></i>' : ''}</div>`; }
   const upc = sched.filter(t => t.date >= td).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 2)
     .map(t => `<div class="evt"><i></i><span>${mdDate(t.date)} - ${esc(t.title)}</span></div>`).join('');
-  return `<div class="screen dash"><div class="dtop"><h1 class="big">Dashboard</h1>${ME ? `<button class="avatar" data-act="account" aria-label="Account">${esc(ME[0].toUpperCase())}</button>` : ''}</div><div class="rule" style="margin-top:14px"></div>
+  return `<div class="screen dash"><div class="top"><button class="back" data-act="settings" aria-label="Settings">${ICON.burger}</button></div><div class="dtop"><h1 class="big" style="padding-top:2px">Dashboard</h1>${ME ? `<button class="avatar" data-act="account" aria-label="Account">${esc(ME[0].toUpperCase())}</button>` : ''}</div><div class="rule" style="margin-top:14px"></div>
   <button class="card cal" data-go="cal"><div class="row"><h2>Calendar</h2><span class="cnt">${MONTHS[now.getMonth()].slice(0, 3)}</span></div>
     <div class="week">${week}</div>
     ${upc || '<div class="sub">No upcoming events</div>'}</button>
@@ -613,6 +685,20 @@ function taskCard(t) {
 }
 function sortTasks(a) { return [...a].sort((x, y) => (isDone(x) - isDone(y)) || shownDate(x).localeCompare(shownDate(y))); }
 
+function vSettings() {
+  const dark = document.documentElement.classList.contains('dark');
+  return `<div class="screen">${head('Settings')}
+  <div class="set-sec">Appearance</div>
+  <div class="set-card"><div class="set-row"><span>Mode</span><div class="seg2"><button data-act="theme" data-v="light" class="${dark ? '' : 'on'}">Light</button><button data-act="theme" data-v="dark" class="${dark ? 'on' : ''}">Dark</button></div></div></div>
+  ${ME ? `<div class="set-sec">Account</div>
+  <div class="set-card"><div class="set-row"><span class="set-mail">${esc(ME)}</span></div><button class="set-row red" data-act="logout">Log out</button></div>` : ''}
+  </div>`;
+}
+function setTheme(v) {
+  document.documentElement.classList.toggle('dark', v === 'dark');
+  try { localStorage.setItem('personova.theme', v); } catch (e) {}
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = v === 'dark' ? '#000000' : '#ffffff';
+}
 function vTasks() {
   return `<div class="screen tasksscr">${head('Tasks', { right: 'Due Today: ' + leftToday().length })}
   ${S.tasks.length ? sortTasks(S.tasks).map(taskCard).join('') : '<div class="empty">No tasks yet. Create your first one.</div>'}
@@ -813,7 +899,7 @@ function vCal() {
 function render() {
   const sc = app.firstChild && app.firstChild.scrollTop || 0;
   const v = cur().v;
-  app.innerHTML = { login: vLogin, dash: vDash, tasks: vTasks, task: vTask, ideas: vIdeas, idea: vIdea, cal: vCal }[v]();
+  app.innerHTML = { login: vLogin, settings: vSettings, dash: vDash, tasks: vTasks, task: vTask, ideas: vIdeas, idea: vIdea, cal: vCal }[v]();
   const s = app.firstChild; if (s) s.scrollTop = sc;
   const fills = app.querySelectorAll('.fill[data-fid]');
   if (fills.length) requestAnimationFrame(() => requestAnimationFrame(() => fills.forEach(fl => {
@@ -962,6 +1048,9 @@ app.addEventListener('click', async e => {
       break;
     }
     case 'lgmode': loginMode = el.dataset.m; render(); break;
+    case 'settings': go('settings'); break;
+    case 'theme': setTheme(el.dataset.v); render(); break;
+    case 'logout': doLogout(); break;
     case 'account': {
       openSheet(`<h3>Account</h3><div style="font-size:16px;color:#555;margin-bottom:18px;word-break:break-all">${esc(ME)}</div>
         <div class="btns"><button data-x="cancel">Close</button><button class="go" data-x="out">Log out</button></div>`);
