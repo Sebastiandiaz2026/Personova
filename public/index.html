@@ -64,7 +64,11 @@ h1.big.sm{padding-top:0;font-size:32px}
 .menu{position:fixed;z-index:50;width:250px;border-radius:14px;overflow:hidden;background:rgba(242,242,247,.8);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);box-shadow:0 10px 40px rgba(0,0,0,.2),0 0 0 .5px rgba(0,0,0,.06);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;opacity:0;transform:scale(.6);transition:opacity .18s ease,transform .28s cubic-bezier(.2,1.2,.4,1)}
 .menu.in{opacity:1;transform:none}
 .menu button{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;font-size:17px;font-weight:400;letter-spacing:-.01em;color:#000;padding:11px 16px;min-height:44px;border-radius:0}
-.menu button+button{border-top:.5px solid rgba(60,60,67,.29)}
+.menu button+button,.menu .mi+.mi{border-top:.5px solid rgba(60,60,67,.29)}
+.menu .mi{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;font-size:17px;font-weight:400;letter-spacing:-.01em;color:#000;padding:11px 16px;min-height:44px;cursor:pointer}
+.menu .mi svg{width:21px;height:21px;flex:none}
+.menu .mi:active{background:rgba(0,0,0,.08)}
+.menu .mi.red{color:#ff3b30}
 .menu button svg{width:21px;height:21px;flex:none}
 .menu button:active{background:rgba(0,0,0,.08)}
 .native-pick{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none}
@@ -638,7 +642,7 @@ function vTask() {
     const own = 's:' + t.id + ':' + s.id, open = openSet.has(own);
     const head = open
       ? `<div class="it-head" data-act="togopen" data-own="${own}"><button class="donebtn3 ${s.done ? 'on' : ''}" data-act="subdone" data-sid="${s.id}">${s.done ? ICON.check : ''}<span>Done</span></button>
-          <div class="hr"><div class="dotsbtn sm" aria-label="Part options">${ICON.dots}<select class="native-pick partmenu" data-sid="${s.id}" data-own="${own}"><option value="img">Add Image</option><option value="del">Delete</option></select></div>${ICON.chev}</div></div>`
+          <div class="hr"><button class="dotsbtn sm" data-act="partmenu" data-sid="${s.id}" data-own="${own}" aria-label="Part options">${ICON.dots}</button>${ICON.chev}</div></div>`
       : `<div class="it-head" data-act="togopen" data-own="${own}"><div><div class="it-title">${esc(s.title)}</div><span class="it-st">${s.done ? 'Completed' : 'Incompleted'}</span></div>${ICON.chev}</div>`;
     const body = !open ? '' : `<div class="it-body"><textarea class="note pn" data-own="${own}" data-f="notes" placeholder="Write something…" rows="1">${esc(s.notes)}</textarea>${gallery(own, s.imgs)}
       <input type="file" accept="image/*" multiple hidden id="fi-${s.id}" data-own="${own}"></div>`;
@@ -720,6 +724,37 @@ function deletePart(t, sid) {
   const sp = t.subs.splice(i, 1)[0]; afterChange(t); save(); render();
   const kill = setTimeout(() => killImgs(sp), 4500);
   toast('Part deleted', () => { clearTimeout(kill); t.subs.splice(i, 0, sp); afterChange(t); save(); render(); });
+}
+
+/* ---- part menu (iOS-style popover; native menus can't open the photo picker or show red text) ---- */
+function partMenu(anchor, t, sid, own) {
+  closeMenu();
+  const r = anchor.getBoundingClientRect(), fr = $('#frame').getBoundingClientRect();
+  const scrim = document.createElement('div'); scrim.className = 'scrim'; scrim.onclick = closeMenu;
+  const m = document.createElement('div'); m.className = 'menu';
+  const I = {
+    img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.7"/><path d="M21 16l-5-5-9 8.5"/></svg>',
+    cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>',
+    del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>'
+  };
+  m.innerHTML = `<label class="mi"><span>Add Image</span>${I.img}<input type="file" accept="image/*" multiple hidden></label>
+    <label class="mi"><span>Take Photo</span>${I.cam}<input type="file" accept="image/*" capture="environment" hidden></label>
+    <button class="mi red" data-x="del"><span>Delete</span>${I.del}</button>`;
+  document.body.append(scrim, m);
+  const h = m.offsetHeight, w = m.offsetWidth;
+  const left = Math.max(fr.left + 12, Math.min(fr.right - w - 12, r.right - w));
+  const below = r.bottom + 8 + h < window.innerHeight - 12;
+  m.style.left = left + 'px';
+  m.style.top = (below ? r.bottom + 8 : Math.max(12, r.top - h - 8)) + 'px';
+  m.style.transformOrigin = (r.right - left - 18) + 'px ' + (below ? '0' : h + 'px');
+  requestAnimationFrame(() => m.classList.add('in'));
+  // file inputs: keep them in the page until the picker returns, just hide the menu
+  m.querySelectorAll('input[type=file]').forEach(inp => {
+    inp.addEventListener('click', ev => ev.stopPropagation());
+    inp.onchange = async () => { const files = [...inp.files]; closeMenu(); if (files.length) await addImages(own, files); };
+  });
+  m.querySelectorAll('label.mi').forEach(l => l.addEventListener('click', () => { m.style.visibility = 'hidden'; scrim.style.pointerEvents = 'none'; setTimeout(() => { scrim.remove(); }, 50); }));
+  m.querySelector('[data-x=del]').onclick = () => { closeMenu(); deletePart(t, sid); };
 }
 
 /* ---- confetti ---- */
@@ -909,7 +944,7 @@ function purge() {
 /* ============ events ============ */
 let armed = null;
 app.addEventListener('click', async e => {
-  if (e.target.closest('input[type=file],label.tbtn,label.ibtn,select,.dotsbtn')) return;
+  if (e.target.closest('input[type=file],label.tbtn,label.ibtn,select')) return;
   const goEl = e.target.closest('[data-go]');
   if (goEl && !e.target.closest('[data-act]')) {
     const v = goEl.dataset.go; go(v, goEl.dataset.id ? { id: goEl.dataset.id } : {}); return;
@@ -965,6 +1000,7 @@ app.addEventListener('click', async e => {
     case 'calnext': calM.m++; if (calM.m > 11) { calM.m = 0; calM.y++; } render(); break;
     case 'calpick': calSel = el.dataset.date; render(); break;
     case 'caladd': createSheet('one', calSel); break;
+    case 'partmenu': { e.stopPropagation(); partMenu(el, t, el.dataset.sid, el.dataset.own); break; }
     case 'imgfull': { e.stopPropagation(); openLb(el.dataset.own, +el.dataset.i); break; }
     case 'imgdel': {
       e.stopPropagation();
