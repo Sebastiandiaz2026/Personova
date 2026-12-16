@@ -77,6 +77,17 @@ h1.big.sm{padding-top:0;font-size:32px}
 .seg2 button.on{background:#000;color:#fff}
 .seg2.big{display:flex}
 .seg2.big button{flex:1;padding:12px;font-size:15px}
+.dhead .ttl{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.1;word-break:break-word}
+.more{position:relative;flex:none;width:44px;height:44px;border-radius:50%;background:var(--gray);display:grid;place-items:center;color:#000}
+.more.sm{width:36px;height:36px}
+.more .native-pick{border-radius:50%}
+.donebtn3{display:inline-flex;align-items:center;gap:6px;background:#ececec;color:#000;font-weight:700;font-size:15px;padding:9px 20px;border-radius:999px;transition:background .2s,color .2s}
+.donebtn3 svg{width:17px;height:17px}
+.donebtn3.on{background:#000;color:#fff}
+.donebtn3:active{transform:scale(.96)}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:200}
+.confetti i{position:absolute;border-radius:50%}
+.gfs{position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .gimg{position:relative;flex:none;scroll-snap-align:start}
 .gx{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .gx:active{background:rgba(0,0,0,.8)}
@@ -288,6 +299,8 @@ const ICON = {
   plus: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   img: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg>',
   check: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
+  dots: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>',
+  full: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   xs: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   x: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   trash: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
@@ -589,7 +602,6 @@ function taskCard(t) {
   const p = progressOf(t), [pbg, pfg] = pctColor(p);
   const was = isDone(t) ? 0 : (lastFills[t.id] || 0);
   return `<button class="task fillcard ${isDone(t) ? 'fin' : 'prog'}" data-go="task" data-id="${t.id}">
-    <div class="fill ${was ? '' : 'empty0'}" data-fid="${t.id}" style="width:${was}%;--c:${fillColor(was)}"><i></i><i></i><i></i></div>
     <div class="name">${esc(t.title)}</div><div class="kind">${kind}</div>
     ${isDone(t) ? '<span class="pill done">Completed</span>' : `<span class="pill pct-pill" style="background:${pbg};color:${pfg}">${p}%</span>`}</button>`;
 }
@@ -606,7 +618,7 @@ function gallery(own, imgs) {
   if (!imgs.length) return '';
   const ex = galOpen.has(own);
   return `<div class="gal ${ex ? 'open' : ''}" data-act="gal" data-own="${own}">
-    <div class="gal-track">${imgs.map((id, i) => `<div class="gimg"><img data-img="${id}" data-i="${i}" alt="">${ex ? `<button class="gx" data-act="imgdel" data-own="${own}" data-i="${i}" aria-label="Delete photo">${ICON.xs}</button>` : ''}</div>`).join('')}</div></div>`;
+    <div class="gal-track">${imgs.map((id, i) => `<div class="gimg"><img data-img="${id}" data-i="${i}" alt="">${ex ? `<button class="gfs" data-act="imgfull" data-own="${own}" data-i="${i}" aria-label="Full screen">${ICON.full}</button><button class="gx" data-act="imgdel" data-own="${own}" data-i="${i}" aria-label="Delete photo">${ICON.xs}</button>` : ''}</div>`).join('')}</div></div>`;
 }
 function photoBtn(own) {
   return `<label class="tbtn">${ICON.img} Add photo<input type="file" accept="image/*" multiple hidden data-own="${own}"></label>`;
@@ -617,32 +629,114 @@ function noteBox(own, o, ph) {
 
 function vTask() {
   const t = S.tasks.find(x => x.id === cur().id); if (!t) { stack.pop(); return vTasks(); }
-  const kind = KIND[t.type];
+  const kind = KIND[t.type] + (t.type === 'rec' && t.days.length && t.days.length < 7 ? ' · ' + t.days.slice().sort().map(d => DOWL[d]).join(', ') : '') + (isSched(t) ? ' · ' + shortDate(t.date) : '');
   const p = progressOf(t);
-  const meta = (t.type === 'rec'
-    ? `<div class="mrow"><label>Repeats</label><div class="days">${DOW.map((l, i) => `<button data-act="daytog" data-d="${i}" class="${t.days.includes(i) ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : '')
-    + `<div class="mrow"><label>Activation</label><div class="seg2"><button data-act="setact" data-v="now" class="${isSched(t) ? '' : 'on'}">Now</button><button data-act="setact" data-v="sched" class="${isSched(t) ? 'on' : ''}">Scheduled</button></div>
-       ${isSched(t) ? `<input type="date" data-act="setdate" value="${t.date}">` : ''}</div>`;
   const dOwn = 'd:' + t.id; t.draft = t.draft || { notes: '', imgs: [] };
   const subs = orderedSubs(t).map(s => {
     const own = 's:' + t.id + ':' + s.id, open = openSet.has(own);
     const head = open
-      ? `<div class="it-head" data-act="togopen" data-own="${own}"><div class="donewrap"><button class="donebtn2" data-act="subdone" data-sid="${s.id}">Done</button>${s.done ? `<span class="donechk">${ICON.check}</span>` : ''}</div>
-          <div class="hr"><label class="ibtn" aria-label="Add photo">${ICON.img}<input type="file" accept="image/*" multiple hidden data-own="${own}"></label><button class="ibtn del" data-act="delsub" data-sid="${s.id}" aria-label="Delete part">${ICON.trash}</button>${ICON.chev}</div></div>`
+      ? `<div class="it-head" data-act="togopen" data-own="${own}"><button class="donebtn3 ${s.done ? 'on' : ''}" data-act="subdone" data-sid="${s.id}">${s.done ? ICON.check : ''}<span>Done</span></button>
+          <div class="hr"><div class="more sm" aria-label="Part options">${ICON.dots}<select class="native-pick partmenu" data-sid="${s.id}" data-own="${own}"><option value="img">Add Image</option><option value="del">Delete</option></select></div>${ICON.chev}</div></div>`
       : `<div class="it-head" data-act="togopen" data-own="${own}"><div><div class="it-title">${esc(s.title)}</div><span class="it-st">${s.done ? 'Completed' : 'Incompleted'}</span></div>${ICON.chev}</div>`;
-    const body = !open ? '' : `<div class="it-body"><textarea class="note pn" data-own="${own}" data-f="notes" placeholder="Write something…" rows="1">${esc(s.notes)}</textarea>${gallery(own, s.imgs)}</div>`;
+    const body = !open ? '' : `<div class="it-body"><textarea class="note pn" data-own="${own}" data-f="notes" placeholder="Write something…" rows="1">${esc(s.notes)}</textarea>${gallery(own, s.imgs)}
+      <input type="file" accept="image/*" multiple hidden id="fi-${s.id}" data-own="${own}"></div>`;
     return `<div class="item ${s.done ? 'done' : ''} ${open ? 'open' : ''}">${head}${body}</div>`;
   }).join('');
   const canSave = t.draft.notes.trim() || t.draft.imgs.length;
   return `<div class="screen"><div class="top"><button class="back" data-act="back">${ICON.back}</button></div>
-  <div class="dhead"><div style="flex:1;min-width:0"><input class="t" data-own="t:${t.id}" data-f="title" value="${esc(t.title)}"><div class="dkind">${kind}</div></div>
-    <button class="pill ${isDone(t) ? 'done' : ''}" data-act="togstatus">${isDone(t) ? 'Completed' : 'In progress'}</button></div>
-  <div class="pgr"><div class="bar"><b style="width:${p}%;background:${barColor(p)}"></b></div><span class="pct">${p}%</span></div>
-  <div class="meta">${meta}</div>
+  <div class="dhead"><div style="flex:1;min-width:0"><h1 class="ttl">${esc(t.title)}</h1><div class="dkind">${esc(kind)}</div></div>
+    <div class="more" aria-label="Task options">${ICON.dots}<select class="native-pick" id="taskmenu"><option value="title">Edit title</option><option value="type">Task type</option><option value="act">Activation</option><option value="del">Delete task</option></select></div></div>
+  <div class="pgr"><div class="bar"><b style="width:${p}%;background:${pctColor(p)[0]}"></b></div><span class="pct">${p}%</span></div>
   ${composeSet.has(t.id) || canSave ? `<div class="compose"><div class="ch"><span>New part</span><button class="ckbtn" id="ckbtn" data-act="savedraft" ${canSave ? '' : 'disabled'} aria-label="Save part">${ICON.check}</button></div>
     ${noteBox(dOwn, t.draft, 'Write like in Notes… first line is the title')}<div class="tools">${photoBtn(dOwn)}</div></div>` : ''}
   ${subs}${t.subs.length === 0 ? '<div class="empty">Tap + to add a part to this task.</div>' : ''}
-  <button class="dellink" data-act="deltask">Delete task</button></div><button class="fab" data-act="togcompose" aria-label="Add part">${ICON.plus}</button>`;
+  </div><button class="fab" data-act="togcompose" aria-label="Add part">${ICON.plus}</button>`;
+}
+
+/* ---- task menu sheets ---- */
+function editTitleSheet(t) {
+  openSheet(`<h3>Edit title</h3><label class="f"><input type="text" id="etitle" value="${esc(t.title)}" autocomplete="off"></label>
+    <div class="btns"><button data-x="cancel">Cancel</button><button class="go" data-x="ok">Save</button></div>`);
+  const sh = $('#sheet'), inp = sh.querySelector('#etitle');
+  const ok = () => { t.title = inp.value.trim() || 'Untitled'; save(); closeSheet(); render(); };
+  sh.onclick = e => { const b = e.target.closest('[data-x]'); if (!b) return; b.dataset.x === 'ok' ? ok() : closeSheet(); };
+  inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
+  setTimeout(() => { inp.focus(); inp.select(); }, 80);
+}
+function typeSheet(t) {
+  let ty = t.type;
+  openSheet(`<h3>Task type</h3>
+    <div class="f"><div class="seg2 big" id="etype"><button type="button" data-v="one">One-time</button><button type="button" data-v="rec">Recurring</button></div></div>
+    <div class="f" id="edays"><span>Repeat on (none selected = every day)</span>${daysHtml(t.days.length ? t.days : [0,1,2,3,4,5,6])}</div>
+    <div class="btns"><button data-x="cancel">Cancel</button><button class="go" data-x="ok">Save</button></div>`);
+  const sh = $('#sheet');
+  const set = v => { ty = v; sh.querySelectorAll('#etype button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); sh.querySelector('#edays').style.display = v === 'rec' ? '' : 'none'; };
+  set(ty);
+  sh.onclick = e => {
+    const d = e.target.closest('#cdays button'); if (d) { d.classList.toggle('on'); return; }
+    const a = e.target.closest('#etype button'); if (a) { set(a.dataset.v); return; }
+    const b = e.target.closest('[data-x]'); if (!b) return;
+    if (b.dataset.x === 'ok') {
+      const days = [...sh.querySelectorAll('#cdays .on')].map(x => +x.dataset.d);
+      t.type = ty; t.days = ty === 'rec' && days.length < 7 ? days : [];
+      if (ty === 'rec') { t.lastReset = ''; rollover(); } else delete t.doneAt;
+      save(); render();
+    }
+    closeSheet();
+  };
+}
+function actSheet(t) {
+  let act = t.act || 'now'; const dv = t.date || today();
+  openSheet(`<h3>Activation</h3>
+    <div class="f"><div class="seg2 big" id="cact"><button type="button" data-v="now">Now</button><button type="button" data-v="sched">Scheduled</button></div></div>
+    <div class="f" id="cdwrap"><div class="dpick"><b id="cdlabel">${dlabel(dv)}</b><button type="button" class="tbtn" id="cdbtn">Change date</button><input type="date" id="cdate" value="${dv}" tabindex="-1"></div></div>
+    <div class="btns"><button data-x="cancel">Cancel</button><button class="go" data-x="ok">Save</button></div>`);
+  const sh = $('#sheet'), dp = sh.querySelector('#cdate');
+  const set = v => { act = v; sh.querySelectorAll('#cact button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); sh.querySelector('#cdwrap').style.display = v === 'sched' ? '' : 'none'; };
+  set(act);
+  sh.querySelector('#cdbtn').onclick = () => { try { dp.showPicker(); } catch (e) { dp.focus(); dp.click(); } };
+  dp.onchange = () => { if (!dp.value) dp.value = today(); sh.querySelector('#cdlabel').textContent = dlabel(dp.value); };
+  sh.onclick = e => {
+    const a = e.target.closest('#cact button'); if (a) { set(a.dataset.v); return; }
+    const b = e.target.closest('[data-x]'); if (!b) return;
+    if (b.dataset.x === 'ok') {
+      t.act = act; if (act === 'sched') { t.date = dp.value || today(); calSel = t.date; }
+      if (t.type === 'rec') { t.lastReset = ''; rollover(); }
+      save(); render();
+    }
+    closeSheet();
+  };
+}
+function deleteTask(t) {
+  const i = S.tasks.indexOf(t); if (i < 0) return;
+  S.tasks.splice(i, 1); save(); stack.pop(); render();
+  const kill = setTimeout(() => killImgs(t), 4500);
+  toast('Task deleted', () => { clearTimeout(kill); S.tasks.splice(Math.min(i, S.tasks.length), 0, t); save(); render(); });
+}
+function deletePart(t, sid) {
+  const i = t.subs.findIndex(x => x.id === sid); if (i < 0) return;
+  const sp = t.subs.splice(i, 1)[0]; afterChange(t); save(); render();
+  const kill = setTimeout(() => killImgs(sp), 4500);
+  toast('Part deleted', () => { clearTimeout(kill); t.subs.splice(i, 0, sp); afterChange(t); save(); render(); });
+}
+
+/* ---- confetti ---- */
+function confetti(x, y) {
+  const cols = ['#ff4528', '#ff8a1f', '#f6c000', '#14b8a6', '#00b050', '#3b82f6', '#a855f7', '#ec4899'];
+  const layer = document.createElement('div'); layer.className = 'confetti'; document.body.appendChild(layer);
+  for (let i = 0; i < 34; i++) {
+    const d = document.createElement('i'), sz = 6 + Math.random() * 7;
+    d.style.cssText = `left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;background:${cols[i % cols.length]}`;
+    layer.appendChild(d);
+    const ang = Math.random() * Math.PI * 2, dist = 60 + Math.random() * 110;
+    const dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist - 40;
+    d.animate([
+      { transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)`, opacity: 1, offset: .45 },
+      { transform: `translate(calc(-50% + ${dx * 1.1}px), calc(-50% + ${dy + 120}px)) scale(.8)`, opacity: 0 }
+    ], { duration: 1300 + Math.random() * 600, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' });
+  }
+  setTimeout(() => layer.remove(), 2000);
 }
 
 function vIdeas() {
@@ -691,7 +785,7 @@ function render() {
     fl.style.width = pf + '%'; fl.style.setProperty('--c', fillColor(pf)); fl.classList.toggle('empty0', pf === 0);
     lastFills[t.id] = pf;
   })));
-  const tp = app.querySelector('#typepick'); if (tp) tp.selectedIndex = -1;
+  app.querySelectorAll('select.native-pick').forEach(x => x.selectedIndex = -1);
   hydrate(app); autosize();
 }
 const taMin = a => a.classList.contains('pn') ? 0 : 70;
@@ -813,7 +907,7 @@ function purge() {
 /* ============ events ============ */
 let armed = null;
 app.addEventListener('click', async e => {
-  if (e.target.closest('input[type=file],label.tbtn,label.ibtn')) return;
+  if (e.target.closest('input[type=file],label.tbtn,label.ibtn,select,.more')) return;
   const goEl = e.target.closest('[data-go]');
   if (goEl && !e.target.closest('[data-act]')) {
     const v = goEl.dataset.go; go(v, goEl.dataset.id ? { id: goEl.dataset.id } : {}); return;
@@ -848,7 +942,7 @@ app.addEventListener('click', async e => {
       save(); render(); break;
     }
     case 'togopen': { const o = el.dataset.own; openSet.has(o) ? openSet.delete(o) : openSet.add(o); render(); break; }
-    case 'subdone': { e.stopPropagation(); const s = t.subs.find(x => x.id === el.dataset.sid); s.done = !s.done; afterChange(t); save(); render(); break; }
+    case 'subdone': { e.stopPropagation(); const s = t.subs.find(x => x.id === el.dataset.sid); s.done = !s.done; if (s.done) { const r = el.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2); } afterChange(t); save(); render(); break; }
     case 'togstatus': {
       if (isDone(t)) setDone(t, false); else { t.status = 'done'; setDone(t, true); }
       save(); render(); break;
@@ -869,6 +963,7 @@ app.addEventListener('click', async e => {
     case 'calnext': calM.m++; if (calM.m > 11) { calM.m = 0; calM.y++; } render(); break;
     case 'calpick': calSel = el.dataset.date; render(); break;
     case 'caladd': createSheet('one', calSel); break;
+    case 'imgfull': { e.stopPropagation(); openLb(el.dataset.own, +el.dataset.i); break; }
     case 'imgdel': {
       e.stopPropagation();
       const o = owner(el.dataset.own); if (!o) break;
@@ -879,7 +974,6 @@ app.addEventListener('click', async e => {
     }
     case 'gal': {
       const g = el.dataset.own;
-      if (galOpen.has(g) && e.target.tagName === 'IMG') { openLb(g, +e.target.dataset.i); break; }
       if (dragMoved) break;
       galOpen.has(g) ? galOpen.delete(g) : galOpen.add(g); render(); break;
     }
@@ -887,6 +981,17 @@ app.addEventListener('click', async e => {
 });
 app.addEventListener('change', async e => {
   const el = e.target;
+  if (el.id === 'taskmenu') {
+    const v = el.value; el.selectedIndex = -1; const t = S.tasks.find(x => x.id === cur().id); if (!t) return;
+    if (v === 'title') editTitleSheet(t); else if (v === 'type') typeSheet(t); else if (v === 'act') actSheet(t); else if (v === 'del') deleteTask(t);
+    return;
+  }
+  if (el.classList && el.classList.contains('partmenu')) {
+    const v = el.value; el.selectedIndex = -1; const t = S.tasks.find(x => x.id === cur().id); if (!t) return;
+    if (v === 'img') { const fi = document.getElementById('fi-' + el.dataset.sid); fi && fi.click(); }
+    else if (v === 'del') deletePart(t, el.dataset.sid);
+    return;
+  }
   if (el.id === 'typepick') { const v = el.value; el.selectedIndex = -1; if (v) createSheet(v); return; }
   if (el.dataset.act === 'setdate') { const t = S.tasks.find(x => x.id === cur().id); if (el.value) { t.date = el.value; calSel = el.value; if (t.type === 'rec') { t.lastReset = ''; rollover(); } save(); render(); } return; }
   if (el.type === 'file') { await addImages(el.dataset.own, [...el.files]); el.value = ''; }
