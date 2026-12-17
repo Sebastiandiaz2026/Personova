@@ -290,6 +290,32 @@ h1.big.sm{padding-top:0;font-size:32px}
 .set-mail{font-weight:500;color:#555;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .set-row .seg2 button{padding:8px 18px;font-size:14px}
 
+/* ============ side navigation drawer ============ */
+.nav-scrim{position:absolute;inset:0;z-index:80;background:rgba(0,0,0,.28);opacity:0;transition:opacity .3s ease}
+.nav-scrim.show{opacity:1}
+.nav-drawer{position:absolute;animation:none !important;top:0;bottom:0;left:0;z-index:81;width:min(300px,82%);padding:30px 20px;background:#fff;border-radius:0 24px 24px 0;box-shadow:8px 0 35px rgba(0,0,0,.12);transform:translateX(-105%);transition:transform .3s ease-in-out}
+.nav-drawer.show{transform:translateX(0)}
+.nav-profile{display:flex;align-items:center;gap:12px;padding:12px 4px 28px;border-bottom:1px solid #eee}
+.nav-avatar{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:#f2f2f2;font-size:20px;font-weight:800;flex:none}
+.nav-profile>div:last-child{min-width:0}
+.nav-profile strong,.nav-profile span{display:block}
+.nav-profile strong{font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-profile span{margin-top:4px;color:#888;font-size:13px}
+.nav-links{display:flex;flex-direction:column;gap:6px;padding-top:24px}
+.nav-links button{width:100%;padding:14px 12px;text-align:left;font-size:16px;font-weight:600;border-radius:12px}
+.nav-links button:active{background:#f2f2f2}
+
+/* ============ screen navigation transitions ============ */
+.screen.transition-enter-forward{animation:screenEnterForward .30s ease-in-out both}
+.screen.transition-exit-forward{animation:screenExitForward .30s ease-in-out both}
+.screen.transition-enter-back{animation:screenEnterBack .30s ease-in-out both}
+.screen.transition-exit-back{animation:screenExitBack .30s ease-in-out both}
+@keyframes screenEnterForward{from{transform:translateX(430px)}to{transform:translateX(0)}}
+@keyframes screenExitForward{from{transform:translateX(0)}to{transform:translateX(-430px)}}
+@keyframes screenEnterBack{from{transform:translateX(-430px)}to{transform:translateX(0)}}
+@keyframes screenExitBack{from{transform:translateX(0)}to{transform:translateX(430px)}}
+@media (prefers-reduced-motion:reduce){.screen.transition-enter-forward,.screen.transition-exit-forward,.screen.transition-enter-back,.screen.transition-exit-back{animation-duration:.01ms}}
+
 /* ============ dark mode ============ */
 html.dark{--gray:#2c2c2e;--line:#2c2c2e;--ink:#f5f5f7;--mute:#8e8e93;color-scheme:dark}
 html.dark,html.dark body{background:#000}
@@ -350,6 +376,12 @@ html.dark .wk.on i{background:#000}
 html.dark .cnt,html.dark .dash .card.cal .cnt{background:#2c2c2e;color:#c7c7cc}
 html.dark .toast{background:#2c2c2e}
 html.dark .chip.ok{background:#fff;color:#000;border-color:#fff}
+html.dark .nav-drawer{background:#1c1c1e;color:#f5f5f7;border-color:#2c2c2e}
+html.dark .nav-profile{border-bottom-color:#2c2c2e}
+html.dark .nav-profile span{color:#8e8e93}
+html.dark .nav-avatar{background:#2c2c2e;color:#f5f5f7}
+html.dark .nav-links button{color:#f5f5f7}
+html.dark .nav-links button:active{background:#2c2c2e}
 </style>
 </head>
 <body>
@@ -629,9 +661,10 @@ function orderedSubs(t) {
   const pos = new Map(orderSnap.ids.map((id, i) => [id, i]));
   return [...t.subs].sort((a, b) => (pos.has(a.id) ? pos.get(a.id) : 1e9) - (pos.has(b.id) ? pos.get(b.id) : 1e9));
 }
+let navDir = null;   // 'forward' | 'back' for the next render only
 function go(v, extra) {
-  if (v === 'task' && extra && extra.id) orderSnap = { tid: null, ids: [] }; stack.push(Object.assign({ v }, extra)); render(); app.firstChild && (app.firstChild.scrollTop = 0); }
-function back() { if (stack.length > 1) stack.pop(); render(); }
+  if (v === 'task' && extra && extra.id) orderSnap = { tid: null, ids: [] }; stack.push(Object.assign({ v }, extra)); navDir = 'forward'; render(); app.firstChild && (app.firstChild.scrollTop = 0); }
+function back() { if (stack.length > 1) { stack.pop(); navDir = 'back'; } render(); }
 const openSet = new Set();   // expanded items
 const galOpen = new Set();
 const composeSet = new Set(); // tasks with the new-part box open
@@ -670,7 +703,7 @@ function vDash() {
     week += `<div class="wk ${k === td ? 'on' : ''}"><small>${DOW[i]}</small><b>${d.getDate()}</b>${has.has(k) ? '<i></i>' : ''}</div>`; }
   const upc = sched.filter(t => t.date >= td).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 2)
     .map(t => `<div class="evt"><i></i><span>${mdDate(t.date)} - ${esc(t.title)}</span></div>`).join('');
-  return `<div class="screen dash"><div class="dnav"><button class="burger" data-act="settings" aria-label="Settings">${ICON.burger}</button><h1 class="dnav-t">Dashboard</h1>${ME ? `<button class="avatar" data-act="account" aria-label="Account">${esc(ME[0].toUpperCase())}</button>` : '<span></span>'}</div><div class="rule" style="margin-top:14px"></div>
+  return `<div class="screen dash"><div class="dnav"><button class="burger" data-act="menu" aria-label="Open menu">${ICON.burger}</button><h1 class="dnav-t">Dashboard</h1>${ME ? `<button class="avatar" data-act="account" aria-label="Account">${esc(ME[0].toUpperCase())}</button>` : '<span></span>'}</div><div class="rule" style="margin-top:14px"></div>
   <button class="card cal" data-go="cal"><div class="row"><h2>Calendar</h2><span class="cnt">${MONTHS[now.getMonth()].slice(0, 3)}</span></div>
     <div class="week">${week}</div>
     ${upc || '<div class="sub">No upcoming events</div>'}</button>
@@ -816,6 +849,44 @@ function deletePart(t, sid) {
   toast('Part deleted', () => { clearTimeout(kill); t.subs.splice(i, 0, sp); afterChange(t); save(); render(); });
 }
 
+/* ---- side navigation drawer ---- */
+let navBusy = false;
+function openNav() {
+  closeNav(true);
+  const scrim = document.createElement('div'); scrim.className = 'nav-scrim';
+  const drawer = document.createElement('aside'); drawer.className = 'nav-drawer';
+  drawer.innerHTML = `
+    <div class="nav-profile">
+      <div class="nav-avatar">${ME ? esc(ME[0].toUpperCase()) : 'P'}</div>
+      <div><strong>${ME ? esc(ME) : 'Personova'}</strong><span>Your personal space</span></div>
+    </div>
+    <nav class="nav-links">
+      <button data-view="dash">Dashboard</button>
+      <button data-view="tasks">Tasks</button>
+      <button data-view="ideas">Ideas</button>
+      <button data-view="cal">Calendar</button>
+      <button data-view="settings">Settings</button>
+    </nav>`;
+  $('#frame').append(scrim, drawer);
+  scrim.addEventListener('click', () => closeNav());
+  drawer.addEventListener('click', e => {
+    const btn = e.target.closest('[data-view]'); if (!btn || navBusy) return;
+    navBusy = true;
+    const view = btn.dataset.view;
+    closeNav();
+    // let the drawer finish sliding out before the screen changes
+    setTimeout(() => { navBusy = false; if (view !== cur().v) go(view); }, 300);
+  });
+  requestAnimationFrame(() => { scrim.classList.add('show'); drawer.classList.add('show'); });
+}
+function closeNav(instant) {
+  const scrim = document.querySelector('.nav-scrim'), drawer = document.querySelector('.nav-drawer');
+  if (!scrim || !drawer) return;
+  if (instant) { scrim.remove(); drawer.remove(); return; }
+  scrim.classList.remove('show'); drawer.classList.remove('show');
+  setTimeout(() => { scrim.remove(); drawer.remove(); }, 300);
+}
+
 /* ---- part menu (iOS-style popover; native menus can't open the photo picker or show red text) ---- */
 function partMenu(anchor, t, sid, own) {
   closeMenu();
@@ -901,10 +972,30 @@ function vCal() {
 }
 
 function render() {
-  const sc = app.firstChild && app.firstChild.scrollTop || 0;
+  const dir = navDir; navDir = null;
+  // finish any slide still running before starting a new one
+  app.querySelectorAll('.screen.leaving').forEach(n => n.remove());
+  const old = app.firstElementChild && app.firstElementChild.classList.contains('screen') ? app.firstElementChild : null;
+  const sc = old ? old.scrollTop : 0;
+  let out = null;
+  if (dir && old) {
+    out = old.cloneNode(true);
+    out.classList.add('leaving');
+    out.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+    out.setAttribute('aria-hidden', 'true'); out.inert = true;
+  }
   const v = cur().v;
   app.innerHTML = { login: vLogin, settings: vSettings, dash: vDash, tasks: vTasks, task: vTask, ideas: vIdeas, idea: vIdea, cal: vCal }[v]();
-  const s = app.firstChild; if (s) s.scrollTop = sc;
+  const s = app.firstElementChild; if (s) s.scrollTop = sc;
+  if (out && s) {
+    app.appendChild(out); out.scrollTop = sc;
+    s.style.zIndex = '1'; out.style.zIndex = '2'; out.style.pointerEvents = 'none';
+    s.classList.add('transition-enter-' + dir); out.classList.add('transition-exit-' + dir);
+    let done = false;
+    const clean = () => { if (done) return; done = true; out.remove(); s.classList.remove('transition-enter-' + dir); s.style.zIndex = ''; };
+    out.addEventListener('animationend', clean, { once: true });
+    setTimeout(clean, 450);
+  }
   const fills = app.querySelectorAll('.fill[data-fid]');
   if (fills.length) requestAnimationFrame(() => requestAnimationFrame(() => fills.forEach(fl => {
     const t = S.tasks.find(x => x.id === fl.dataset.fid); if (!t) return;
@@ -1053,6 +1144,7 @@ app.addEventListener('click', async e => {
     }
     case 'lgmode': loginMode = el.dataset.m; render(); break;
     case 'settings': go('settings'); break;
+    case 'menu': openNav(); break;
     case 'theme': setTheme(el.dataset.v); render(); break;
     case 'logout': doLogout(); break;
     case 'account': {
