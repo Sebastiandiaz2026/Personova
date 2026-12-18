@@ -992,7 +992,7 @@ function render() {
     s.style.zIndex = '1'; out.style.zIndex = '2'; out.style.pointerEvents = 'none';
     s.classList.add('transition-enter-' + dir); out.classList.add('transition-exit-' + dir);
     let done = false;
-    const clean = () => { if (done) return; done = true; out.remove(); s.classList.remove('transition-enter-' + dir); s.style.zIndex = ''; };
+    const clean = () => { if (done) return; done = true; out.remove(); s.style.animation = 'none'; s.classList.remove('transition-enter-' + dir); s.style.zIndex = ''; };
     out.addEventListener('animationend', clean, { once: true });
     setTimeout(clean, 450);
   }
