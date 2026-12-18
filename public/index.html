@@ -981,6 +981,7 @@ function render() {
   if (dir && old) {
     out = old.cloneNode(true);
     out.classList.add('leaving');
+    out.style.animation = '';   // the live screen carries animation:none after its last slide; don't copy it
     out.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
     out.setAttribute('aria-hidden', 'true'); out.inert = true;
   }
